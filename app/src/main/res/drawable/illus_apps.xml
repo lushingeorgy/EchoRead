@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 3: grid of chat apps -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z" />
+
+    <!-- four app tiles -->
+    <path android:fillColor="#B2F1F2"
+        android:pathData="M84,42h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z" />
+    <path android:fillColor="#00696D"
+        android:pathData="M188,42h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z" />
+    <path android:fillColor="#CCE8E7"
+        android:pathData="M84,146h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z" />
+    <path android:fillColor="#26A69A"
+        android:pathData="M188,146h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z" />
+
+    <!-- bubbles inside tiles -->
+    <path android:fillColor="#00696D"
+        android:pathData="M96,64h36a10,10 0 0 1 10,10v16a10,10 0 0 1 -10,10h-20l-10,9v-9h-6a10,10 0 0 1 -10,-10v-16a10,10 0 0 1 10,-10z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M200,168h36a10,10 0 0 1 10,10v16a10,10 0 0 1 -10,10h-20l-10,9v-9h-6a10,10 0 0 1 -10,-10v-16a10,10 0 0 1 10,-10z" />
+</vector>

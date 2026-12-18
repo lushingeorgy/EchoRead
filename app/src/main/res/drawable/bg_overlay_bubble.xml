@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Floating bubble background. The stroke colour is re-tinted at runtime
+     to reflect playback state (playing / paused / idle). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/overlay_surface" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/overlay_ring_idle" />
+</shape>

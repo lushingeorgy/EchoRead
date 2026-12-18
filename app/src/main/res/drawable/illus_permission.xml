@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 2: permission shield with bell -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z" />
+
+    <!-- shield -->
+    <path android:fillColor="#00696D"
+        android:pathData="M160,36L248,70V128C248,180 160,220 160,220C160,220 72,180 72,128V70L160,36z" />
+
+    <!-- bell -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M160,78c-24,0 -42,18 -42,42v24l-14,18h112l-14,-18v-24c0,-24 -18,-42 -42,-42z" />
+
+    <!-- bell clapper -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M146,172a14,14 0 0 0 28,0z" />
+
+    <!-- check badge -->
+    <path android:fillColor="#26A69A"
+        android:pathData="M200,186a26,26 0 1,0 52,0a26,26 0 1,0 -52,0z" />
+    <path
+        android:pathData="M214,186l8,8 16,-16"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="6" />
+</vector>

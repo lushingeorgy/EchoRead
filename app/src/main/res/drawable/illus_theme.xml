@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 5: dark / light themes -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M64,116a96,96 0 1,0 192,0a96,96 0 1,0 -192,0z" />
+
+    <!-- split circle: dark left / light right -->
+    <path android:fillColor="#263238"
+        android:pathData="M160,28a88,88 0 0 0 0,176z" />
+    <path android:fillColor="#ECEFF1"
+        android:pathData="M160,28a88,88 0 0 1 0,176z" />
+
+    <!-- moon (crescent via overlapping circles) -->
+    <path android:fillColor="#ECEFF1"
+        android:pathData="M96,116a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z" />
+    <path android:fillColor="#263238"
+        android:pathData="M106,110a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z" />
+
+    <!-- sun -->
+    <path android:fillColor="#F9A825"
+        android:pathData="M186,116a16,16 0 1,0 32,0a16,16 0 1,0 -32,0z" />
+    <path
+        android:pathData="M202,92v-9M202,140v9M178,116h-9M226,116h9M185,99l-6,-6M219,133l6,6M219,99l6,-6M185,133l-6,6"
+        android:strokeColor="#F9A825"
+        android:strokeLineCap="round"
+        android:strokeWidth="4" />
+
+    <!-- theme pill -->
+    <path android:fillColor="#00696D"
+        android:pathData="M130,200h60a14,14 0 0 1 0,28h-60a14,14 0 0 1 0,-28z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M167,214a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z" />
+</vector>

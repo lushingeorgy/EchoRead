@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme (teal) -->
+    <color name="md_primary">#4DDAE0</color>
+    <color name="md_on_primary">#003638</color>
+    <color name="md_primary_container">#004F52</color>
+    <color name="md_on_primary_container">#A6FFFE</color>
+    <color name="md_secondary">#B0CCCB</color>
+    <color name="md_on_secondary">#1B3535</color>
+    <color name="md_secondary_container">#324B4B</color>
+    <color name="md_on_secondary_container">#CCE8E7</color>
+    <color name="md_background">#0F1516</color>
+    <color name="md_surface">#151D1E</color>
+    <color name="md_on_surface">#DEE4E3</color>
+    <color name="md_surface_variant">#3F4948</color>
+    <color name="md_on_surface_variant">#BCC9C9</color>
+    <color name="md_outline">#899393</color>
+
+    <color name="dot_active">#4DDAE0</color>
+    <color name="dot_inactive">#3F4948</color>
+    <color name="status_ok">#57BB8A</color>
+    <color name="status_warn">#FFB77C</color>
+
+    <!-- floating overlay (bubble + panel) -->
+    <color name="overlay_surface">#161F20</color>
+    <color name="overlay_on_surface">#DEE4E3</color>
+    <color name="overlay_on_surface_variant">#BCC9C9</color>
+    <color name="overlay_outline">#33403F</color>
+    <color name="overlay_chip">#242E2F</color>
+    <color name="overlay_ring_idle">#42504F</color>
+</resources>

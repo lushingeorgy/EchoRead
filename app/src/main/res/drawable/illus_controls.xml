@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 4: playback controls -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z" />
+
+    <!-- player bar -->
+    <path android:fillColor="#CFE8E7"
+        android:pathData="M64,84h192a24,24 0 0 1 24,24v24a24,24 0 0 1 -24,24h-192a24,24 0 0 1 -24,-24v-24a24,24 0 0 1 24,-24z" />
+
+    <!-- prev message (bar + triangle) -->
+    <path android:fillColor="#00696D"
+        android:pathData="M66,112h5v16h-5z M89,112l-11,8 11,8z" />
+
+    <!-- prev sentence (chevron) -->
+    <path
+        android:pathData="M122,112l-8,8 8,8"
+        android:strokeColor="#00696D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4" />
+
+    <!-- play (big) -->
+    <path android:fillColor="#00696D"
+        android:pathData="M132,120a28,28 0 1,0 56,0a28,28 0 1,0 -56,0z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M153,107l21,13 -21,13z" />
+
+    <!-- next sentence (chevron) -->
+    <path
+        android:pathData="M198,112l8,8 -8,8"
+        android:strokeColor="#00696D"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4" />
+
+    <!-- next message (triangle + bar) -->
+    <path android:fillColor="#00696D"
+        android:pathData="M231,112l11,8 -11,8z M249,112h5v16h-5z" />
+
+    <!-- progress line -->
+    <path
+        android:pathData="M64,180h192"
+        android:strokeColor="#9FC9C8"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:pathData="M64,180h96"
+        android:strokeColor="#00696D"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+</vector>

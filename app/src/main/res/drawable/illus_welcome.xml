@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 1: chat bubbles + sound waves -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M55,120a105,105 0 1,0 210,0a105,105 0 1,0 -210,0z" />
+
+    <!-- main bubble -->
+    <path android:fillColor="#00696D"
+        android:pathData="M78,52h116a18,18 0 0 1 18,18v52a18,18 0 0 1 -18,18h-64l-26,24v-24h-26a18,18 0 0 1 -18,-18v-52a18,18 0 0 1 18,-18z" />
+
+    <!-- typing dots -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M100,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z M136,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z M172,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z" />
+
+    <!-- secondary bubble -->
+    <path android:fillColor="#26A69A"
+        android:pathData="M186,132h72a16,16 0 0 1 16,16v36a16,16 0 0 1 -16,16h-12v22l-24,-22h-36a16,16 0 0 1 -16,-16v-36a16,16 0 0 1 16,-16z" />
+
+    <!-- sound waves -->
+    <path
+        android:pathData="M240,74a34,34 0 0 1 0,52M262,60a58,58 0 0 1 0,80"
+        android:strokeColor="#00696D"
+        android:strokeLineCap="round"
+        android:strokeWidth="7" />
+</vector>

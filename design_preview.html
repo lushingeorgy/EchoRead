@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EchoRead — Design Preview</title>
+<style>
+  :root {
+    --bg: #FAFDFC; --surface: #FFFFFF; --on-surface: #191C1C; --on-surface-var: #3F4948;
+    --primary: #00696D; --on-primary: #FFFFFF; --primary-container: #B2F1F2;
+    --on-primary-container: #002021; --outline: #6F7979; --card-shadow: 0 2px 12px rgba(0,0,0,.10);
+  }
+  [data-theme="dark"] {
+    --bg: #0F1516; --surface: #151D1E; --on-surface: #DEE4E3; --on-surface-var: #BCC9C9;
+    --primary: #4DDAE0; --on-primary: #003638; --primary-container: #004F52;
+    --on-primary-container: #A6FFFE; --outline: #899393; --card-shadow: 0 2px 12px rgba(0,0,0,.45);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--on-surface);
+    padding: 28px 20px 48px; transition: background .25s, color .25s;
+  }
+  h1 { font-size: 22px; font-weight: 700; }
+  h1 span { color: var(--primary); }
+  .sub { color: var(--on-surface-var); font-size: 13px; margin-top: 4px; }
+  .toggle {
+    margin-top: 14px; display: inline-flex; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden;
+  }
+  .toggle button {
+    border: 0; background: transparent; color: var(--on-surface); padding: 8px 18px; font-size: 13px; cursor: pointer;
+  }
+  .toggle button.active { background: var(--primary); color: var(--on-primary); font-weight: 600; }
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; margin-top: 26px; }
+  .phone {
+    width: 330px; border-radius: 28px; background: var(--surface); box-shadow: var(--card-shadow);
+    border: 1px solid color-mix(in srgb, var(--outline) 40%, transparent);
+    overflow: hidden; display: flex; flex-direction: column;
+  }
+  .phone-label { text-align: center; font-size: 12px; color: var(--on-surface-var); padding: 10px 0 0; }
+  .toolbar { display: flex; align-items: center; padding: 14px 16px 10px; gap: 8px; }
+  .toolbar .title { font-size: 18px; font-weight: 700; flex: 1; }
+  .icon-btn { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .icon-btn svg { width: 20px; height: 20px; fill: var(--on-surface); }
+  .cta {
+    margin: 4px 16px 10px; background: var(--primary-container); color: var(--on-primary-container);
+    border-radius: 999px; padding: 12px 18px; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 10px; justify-content: center;
+  }
+  .cta svg { width: 18px; height: 18px; fill: var(--on-primary-container); }
+  .list { padding: 2px 6px 8px; flex: 1; }
+  .msg { display: flex; gap: 10px; padding: 9px 10px; align-items: center; border-radius: 12px; }
+  .avatar {
+    width: 38px; height: 38px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 15px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .sender { font-size: 13px; font-weight: 700; }
+  .text { font-size: 13px; opacity: .87; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .time { font-size: 10.5px; opacity: .55; margin-top: 1px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--primary); flex-shrink: 0; }
+  .player {
+    margin: 8px 12px 14px; background: color-mix(in srgb, var(--surface) 92%, var(--primary) 8%);
+    border: 1px solid color-mix(in srgb, var(--outline) 35%, transparent);
+    border-radius: 20px; padding: 10px 12px 12px; box-shadow: var(--card-shadow);
+  }
+  .player-top { display: flex; align-items: center; gap: 6px; }
+  .progress { flex: 1; font-size: 11.5px; color: var(--on-surface-var); white-space: nowrap; overflow: hidden; }
+  .chip {
+    font-size: 11.5px; color: var(--primary); background: transparent; border: 0; padding: 4px 8px;
+    border-radius: 8px; font-weight: 600;
+  }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 8px; }
+  .ctl { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .ctl svg { width: 22px; height: 22px; fill: var(--on-surface); }
+  .ctl.big { width: 52px; height: 52px; background: color-mix(in srgb, var(--primary) 18%, transparent); }
+  .ctl.big svg { width: 28px; height: 28px; fill: var(--primary); }
+  .section-title { margin: 34px 0 6px; font-size: 16px; font-weight: 700; }
+  .onboard { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 12px; }
+  .ob-card {
+    width: 210px; background: var(--surface); border-radius: 18px; padding: 16px 14px;
+    border: 1px solid color-mix(in srgb, var(--outline) 30%, transparent); box-shadow: var(--card-shadow);
+    text-align: center;
+  }
+  .ob-card svg { width: 150px; height: 112px; }
+  .ob-card h3 { font-size: 13.5px; margin-top: 10px; }
+  .ob-card p { font-size: 11px; color: var(--on-surface-var); margin-top: 5px; line-height: 1.45; }
+  .note { margin-top: 30px; font-size: 12px; color: var(--on-surface-var); max-width: 720px; line-height: 1.55; }
+</style>
+</head>
+<body data-theme="light">
+  <h1><span>EchoRead</span> — design preview</h1>
+  <div class="sub">Main screen (light &amp; dark) and the five onboarding guide pages. Toggle the theme:</div>
+  <div class="toggle">
+    <button id="btnLight" class="active" onclick="setTheme('light')">Light</button>
+    <button id="btnDark" onclick="setTheme('dark')">Dark</button>
+  </div>
+
+  <div class="phones">
+    <!-- Phone 1 -->
+    <div>
+      <div class="phone-label">Main screen</div>
+      <div class="phone">
+        <div class="toolbar">
+          <div class="title">EchoRead</div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M12,3c-4.97,0 -9,4.03 -9,9s4.03,9 9,9s9,-4.03 9,-9c0,-0.46 -0.04,-0.92 -0.1,-1.36c-0.98,1.37 -2.58,2.26 -4.4,2.26c-2.98,0 -5.4,-2.42 -5.4,-5.4c0,-1.81 0.89,-3.42 2.26,-4.4C12.92,3.04 12.46,3 12,3z"/></svg></div>
+          <div class="icon-btn"><svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.35C8.66,5.59 8.12,5.92 7.63,6.29L5.24,5.33c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.87C2.62,9.08 2.66,9.34 2.86,9.48l2.03,1.58C4.84,11.36 4.8,11.69 4.8,12s0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61z M12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6S13.98,15.6 12,15.6z"/></svg></div>
+        </div>
+        <div class="cta">
+          <svg viewBox="0 0 24 24"><path d="M19,3H4.99C3.89,3 3,3.9 3,5l0,14c0,1.1 0.89,2 1.99,2H19c1.1,0 2,-0.9 2,-2V5c0,-1.1 -0.9,-2 -2,-2zm0,12h-4c0,1.66 -1.35,3 -3,3s-3,-1.34 -3,-3H4.99V5H19v10z"/></svg>
+          Read from first unread (3)
+        </div>
+        <div class="list">
+          <div class="msg">
+            <div class="avatar" style="background:#0F9D58">A</div>
+            <div class="msg-body">
+              <div class="sender">Anna · WhatsApp</div>
+              <div class="text">See you at 6! I'll book the table 😊</div>
+              <div class="time">18:42</div>
+            </div>
+            <div class="dot"></div>
+          </div>
+          <div class="msg">
+            <div class="avatar" style="background:#26A69A">D</div>
+            <div class="msg-body">
+              <div class="sender">Dad · SMS</div>
+              <div class="text">Call me when you arrive</div>
+              <div class="time">18:15</div>
+            </div>
+            <div class="dot"></div>
+          </div>
+          <div class="msg" style="opacity:.6">
+            <div class="avatar" style="background:#4285F4">T</div>
+            <div class="msg-body">
+              <div class="sender">Team · Telegram</div>
+              <div class="text">Build passed, deploying now</div>
+              <div class="time">17:58</div>
+            </div>
+          </div>
+          <div class="msg" style="opacity:.6">
+            <div class="avatar" style="background:#7E57C2">M</div>
+            <div class="msg-body">
+              <div class="sender">Maria · Signal</div>
+              <div class="text">Thanks!! 🎉🎉</div>
+              <div class="time">17:20</div>
+            </div>
+          </div>
+        </div>
+        <div class="player">
+          <div class="player-top">
+            <div class="progress">Sentence 2 of 4 · Message 3 of 7</div>
+            <button class="chip">1.2×</button>
+            <button class="chip">Voice</button>
+          </div>
+          <div class="controls">
+            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M6,6h2v12H6zm3.5,6l8.5,6V6z"/></svg></div>
+            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M15.41,7.41L14,6l-6,6 6,6 1.41,-1.41L10.83,12z"/></svg></div>
+            <div class="ctl big"><svg viewBox="0 0 24 24"><path d="M6,19h4V5H6v14zm8,-14v14h4V5h-4z"/></svg></div>
+            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M10,6L8.59,7.41 13.17,12l-4.58,4.59L10,18l6,-6z"/></svg></div>
+            <div class="ctl"><svg viewBox="0 0 24 24"><path d="M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z"/></svg></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phone 2: onboarding page example -->
+    <div>
+      <div class="phone-label">First-use guide (page 2 of 5)</div>
+      <div class="phone">
+        <div class="toolbar"><div class="title" style="text-align:center;flex:1;color:var(--primary)">EchoRead</div></div>
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 26px;">
+          <svg viewBox="0 0 320 240" style="width:230px;height:172px;">
+            <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z"/>
+            <path fill="var(--primary)" d="M160,36L248,70V128C248,180 160,220 160,220C160,220 72,180 72,128V70L160,36z"/>
+            <path fill="#fff" d="M160,78c-24,0 -42,18 -42,42v24l-14,18h112l-14,-18v-24c0,-24 -18,-42 -42,-42z"/>
+            <path fill="#fff" d="M146,172a14,14 0 0 0 28,0z"/>
+            <path fill="#26A69A" d="M200,186a26,26 0 1,0 52,0a26,26 0 1,0 -52,0z"/>
+            <path stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M214,186l8,8 16,-16"/>
+          </svg>
+          <div style="font-size:19px;font-weight:700;margin-top:18px;text-align:center;">Allow notification access</div>
+          <div style="font-size:12.5px;color:var(--on-surface-var);margin-top:10px;line-height:1.5;text-align:center;">
+            EchoRead needs permission to see chat notifications — that is how it knows a message arrived. It never modifies your chats; it only reads what the system already shows you.
+          </div>
+          <div style="margin-top:16px;border:1px solid var(--primary);color:var(--primary);border-radius:999px;padding:9px 18px;font-size:12.5px;font-weight:600;">Grant notification access</div>
+        </div>
+        <div style="display:flex;justify-content:center;gap:7px;padding:8px 0;">
+          <div style="width:9px;height:9px;border-radius:50%;background:color-mix(in srgb, var(--outline) 45%, transparent);"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:var(--primary);"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:color-mix(in srgb, var(--outline) 45%, transparent);"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:color-mix(in srgb, var(--outline) 45%, transparent);"></div>
+          <div style="width:9px;height:9px;border-radius:50%;background:color-mix(in srgb, var(--outline) 45%, transparent);"></div>
+        </div>
+        <div style="display:flex;gap:10px;padding:10px 16px 16px;">
+          <div style="flex:1;text-align:center;color:var(--on-surface-var);font-size:13px;padding:10px;">Skip</div>
+          <div style="flex:1;text-align:center;background:var(--primary);color:var(--on-primary);font-size:13px;font-weight:600;border-radius:999px;padding:10px;">Next</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title">Onboarding guide — all five pages (actual app artwork)</div>
+  <div class="onboard">
+    <div class="ob-card">
+      <svg viewBox="0 0 320 240">
+        <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M55,120a105,105 0 1,0 210,0a105,105 0 1,0 -210,0z"/>
+        <path fill="var(--primary)" d="M78,52h116a18,18 0 0 1 18,18v52a18,18 0 0 1 -18,18h-64l-26,24v-24h-26a18,18 0 0 1 -18,-18v-52a18,18 0 0 1 18,-18z"/>
+        <path fill="#fff" d="M100,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z M136,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z M172,96m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0z"/>
+        <path fill="#26A69A" d="M186,132h72a16,16 0 0 1 16,16v36a16,16 0 0 1 -16,16h-12v22l-24,-22h-36a16,16 0 0 1 -16,-16v-36a16,16 0 0 1 16,-16z"/>
+        <path stroke="var(--primary)" stroke-width="7" stroke-linecap="round" fill="none" d="M240,74a34,34 0 0 1 0,52M262,60a58,58 0 0 1 0,80"/>
+      </svg>
+      <h3>1 · Your chats, read aloud</h3>
+      <p>A companion that listens to chat notifications and reads messages with an on-device voice. Nothing leaves your phone.</p>
+    </div>
+    <div class="ob-card">
+      <svg viewBox="0 0 320 240">
+        <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z"/>
+        <path fill="var(--primary)" d="M160,36L248,70V128C248,180 160,220 160,220C160,220 72,180 72,128V70L160,36z"/>
+        <path fill="#fff" d="M160,78c-24,0 -42,18 -42,42v24l-14,18h112l-14,-18v-24c0,-24 -18,-42 -42,-42z"/>
+        <path fill="#fff" d="M146,172a14,14 0 0 0 28,0z"/>
+        <path fill="#26A69A" d="M200,186a26,26 0 1,0 52,0a26,26 0 1,0 -52,0z"/>
+        <path stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M214,186l8,8 16,-16"/>
+      </svg>
+      <h3>2 · Allow notification access</h3>
+      <p>One-time permission so EchoRead can see incoming chat notifications. Chats themselves are never modified.</p>
+    </div>
+    <div class="ob-card">
+      <svg viewBox="0 0 320 240">
+        <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z"/>
+        <path fill="color-mix(in srgb, var(--primary) 30%, #B2F1F2)" d="M84,42h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z"/>
+        <path fill="var(--primary)" d="M188,42h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z"/>
+        <path fill="color-mix(in srgb, var(--primary) 22%, #CCE8E7)" d="M84,146h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z"/>
+        <path fill="#26A69A" d="M188,146h48a18,18 0 0 1 18,18v48a18,18 0 0 1 -18,18h-48a18,18 0 0 1 -18,-18v-48a18,18 0 0 1 18,-18z"/>
+        <path fill="var(--primary)" d="M96,64h36a10,10 0 0 1 10,10v16a10,10 0 0 1 -10,10h-20l-10,9v-9h-6a10,10 0 0 1 -10,-10v-16a10,10 0 0 1 10,-10z"/>
+        <path fill="#fff" d="M200,168h36a10,10 0 0 1 10,10v16a10,10 0 0 1 -10,10h-20l-10,9v-9h-6a10,10 0 0 1 -10,-10v-16a10,10 0 0 1 10,-10z"/>
+      </svg>
+      <h3>3 · Choose your chat apps</h3>
+      <p>WhatsApp, Telegram, Signal and more are watched by default. Pick exactly which apps in Settings.</p>
+    </div>
+    <div class="ob-card">
+      <svg viewBox="0 0 320 240">
+        <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z"/>
+        <path fill="color-mix(in srgb, var(--primary) 22%, #CFE8E7)" d="M64,84h192a24,24 0 0 1 24,24v24a24,24 0 0 1 -24,24h-192a24,24 0 0 1 -24,-24v-24a24,24 0 0 1 24,-24z"/>
+        <path fill="var(--primary)" d="M66,112h5v16h-5z M89,112l-11,8 11,8z"/>
+        <path stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M122,112l-8,8 8,8"/>
+        <path fill="var(--primary)" d="M132,120a28,28 0 1,0 56,0a28,28 0 1,0 -56,0z"/>
+        <path fill="#fff" d="M153,107l21,13 -21,13z"/>
+        <path stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M198,112l8,8 -8,8"/>
+        <path fill="var(--primary)" d="M231,112l11,8 -11,8z M249,112h5v16h-5z"/>
+        <path stroke="color-mix(in srgb, var(--primary) 35%, transparent)" stroke-width="5" stroke-linecap="round" d="M64,180h192"/>
+        <path stroke="var(--primary)" stroke-width="5" stroke-linecap="round" d="M64,180h96"/>
+      </svg>
+      <h3>4 · Full playback control</h3>
+      <p>Play, pause, skip a sentence or message, change voice &amp; speed — in-app and from the notification, in the background.</p>
+    </div>
+    <div class="ob-card">
+      <svg viewBox="0 0 320 240">
+        <path fill="color-mix(in srgb, var(--primary) 12%, transparent)" d="M64,116a96,96 0 1,0 192,0a96,96 0 1,0 -192,0z"/>
+        <path fill="#263238" d="M160,28a88,88 0 0 0 0,176z"/>
+        <path fill="#ECEFF1" d="M160,28a88,88 0 0 1 0,176z"/>
+        <path fill="#ECEFF1" d="M96,116a22,22 0 1,0 44,0a22,22 0 1,0 -44,0z"/>
+        <path fill="#263238" d="M106,110a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z"/>
+        <path fill="#F9A825" d="M186,116a16,16 0 1,0 32,0a16,16 0 1,0 -32,0z"/>
+        <path stroke="#F9A825" stroke-width="4" stroke-linecap="round" d="M202,92v-9M202,140v9M178,116h-9M226,116h9M185,99l-6,-6M219,133l6,6M219,99l6,-6M185,133l-6,6"/>
+        <path fill="var(--primary)" d="M130,200h60a14,14 0 0 1 0,28h-60a14,14 0 0 1 0,-28z"/>
+        <path fill="#fff" d="M167,214a9,9 0 1,0 18,0a9,9 0 1,0 -18,0z"/>
+      </svg>
+      <h3>5 · Make it yours</h3>
+      <p>Dark or light theme, your favorite voice, your speed — and optional auto-play for new messages.</p>
+    </div>
+  </div>
+
+  <div class="note">
+    This preview mirrors the shipped resources: the phone frames use the app's Material 3 light/dark palettes
+    (teal), and the guide cards embed the exact vector illustrations from <code>res/drawable/illus_*.xml</code>.
+    The real app renders these natively on Android 8.0+.
+  </div>
+
+<script>
+function setTheme(t) {
+  document.body.dataset.theme = t;
+  document.getElementById('btnLight').classList.toggle('active', t === 'light');
+  document.getElementById('btnDark').classList.toggle('active', t === 'dark');
+}
+</script>
+</body>
+</html>

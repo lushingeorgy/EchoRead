@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light theme (teal) -->
+    <color name="md_primary">#00696D</color>
+    <color name="md_on_primary">#FFFFFF</color>
+    <color name="md_primary_container">#B2F1F2</color>
+    <color name="md_on_primary_container">#002021</color>
+    <color name="md_secondary">#4A6363</color>
+    <color name="md_on_secondary">#FFFFFF</color>
+    <color name="md_secondary_container">#CCE8E7</color>
+    <color name="md_on_secondary_container">#051F1F</color>
+    <color name="md_background">#FAFDFC</color>
+    <color name="md_surface">#FFFFFF</color>
+    <color name="md_on_surface">#191C1C</color>
+    <color name="md_surface_variant">#DAE5E4</color>
+    <color name="md_on_surface_variant">#3F4948</color>
+    <color name="md_outline">#6F7979</color>
+
+    <color name="dot_active">#00696D</color>
+    <color name="dot_inactive">#C4C9C8</color>
+    <color name="status_ok">#0B8A4F</color>
+    <color name="status_warn">#B26A00</color>
+
+    <!-- floating overlay (bubble + panel); values-night overrides below -->
+    <color name="overlay_surface">#FFFFFF</color>
+    <color name="overlay_on_surface">#191C1C</color>
+    <color name="overlay_on_surface_variant">#3F4948</color>
+    <color name="overlay_outline">#D2DEDD</color>
+    <color name="overlay_chip">#E7EFEE</color>
+    <color name="overlay_ring_idle">#B7C4C3</color>
+
+    <color name="ic_launcher_background">#00696D</color>
+</resources>

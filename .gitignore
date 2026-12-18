@@ -1,0 +1,31 @@
+# Gradle
+.gradle/
+build/
+app/build/
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+captures/
+.out/
+
+# Native build artifacts
+*.o
+*.obj
+*.exe
+build_native/
+tools/
+.cxx/
+
+# Local tooling / agent state
+.agent-teams/
+.gradle-home/
+.kotlin/
+
+# Local build logs
+*_log.txt
+
+# OS
+.DS_Store
+Thumbs.db
