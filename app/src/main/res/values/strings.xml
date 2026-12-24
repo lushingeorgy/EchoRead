@@ -88,6 +88,9 @@
     </plurals>
     <string name="overlay_read_unread">Read unread</string>
     <string name="overlay_read_unread_with_count">Read unread (%1$d)</string>
+    <string name="overlay_recent">Recent messages</string>
+    <string name="overlay_no_messages">No messages captured yet</string>
+    <string name="overlay_read_from_format">Read from %1$s</string>
     <string name="overlay_speed_default">1.0×</string>
     <string name="overlay_open_app">Open EchoRead</string>
     <string name="overlay_playback_start_failed">Open EchoRead to start playback</string>

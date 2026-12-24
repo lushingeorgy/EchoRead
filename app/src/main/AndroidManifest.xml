@@ -17,6 +17,23 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Explicit visibility for recommended/default chat apps, so they
+             stay enumerable in Settings → Watched apps even on ROMs where
+             the intent query above gets filtered. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="org.telegram.messenger" />
+        <package android:name="org.thoughtcrime.securesms" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.instagram.android" />
+        <package android:name="com.google.android.apps.messaging" />
+        <package android:name="com.samsung.android.messaging" />
+        <package android:name="com.viber.voip" />
+        <package android:name="jp.naver.line.android" />
+        <package android:name="com.imo.android.imoim" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.skype.raider" />
+        <package android:name="org.threema.threema" />
+        <package android:name="com.discord" />
     </queries>
 
     <application

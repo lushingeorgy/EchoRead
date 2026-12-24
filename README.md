@@ -35,7 +35,9 @@ application.
 - **Skip** one sentence or one whole message, forward or backward.
 - **Floating overlay controls** — a draggable bubble that sits on top of your
   chat apps with the full transport (play/pause, skip, stop, speed, read
-  unread) so you never have to leave the conversation to control playback.
+  unread) so you never have to leave the conversation to control playback,
+  plus a *recent messages* list: tap any captured message — even one already
+  marked as read in its chat app — to read aloud from that point.
   Tap it to expand, drag it anywhere, close it with the × button (turns the
   overlay off until you re-enable it in Settings), long-press to open
   Settings. Enable it in Settings → *Overlay controls* (needs the one-time

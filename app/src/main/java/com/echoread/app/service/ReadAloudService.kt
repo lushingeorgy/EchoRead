@@ -363,6 +363,12 @@ class ReadAloudService : Service() {
                 .setPackage(packageName)
                 .putExtra(EXTRA_STATE_JSON, stateJson())
         )
+        // Keep the floating overlay alive: if its service was killed while we
+        // keep running, bring it back. No-op when the overlay is disabled,
+        // the permission is missing, or it is already running.
+        if (prefs.overlayEnabled && !OverlayService.isRunning) {
+            OverlayService.ensureRunning(this)
+        }
     }
 
     private fun createChannel() {

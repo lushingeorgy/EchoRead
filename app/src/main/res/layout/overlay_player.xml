@@ -101,6 +101,23 @@
             android:textColor="@color/overlay_on_surface_variant"
             android:textSize="11sp" />
 
+        <!-- recent messages: tap one to read from it, even if already seen -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/overlay_recent"
+            android:textColor="@color/overlay_on_surface_variant"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/recentMessages"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical" />
+
         <!-- transport row -->
         <LinearLayout
             android:layout_width="match_parent"

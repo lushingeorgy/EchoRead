@@ -217,12 +217,27 @@ class SettingsActivity : AppCompatActivity() {
             installedLabels[pkg] = ri.loadLabel(pm).toString()
         }
 
+        val knownPkgs = Prefs.KNOWN_MESSAGERS.map { it.pkg }.toSet()
+
+        // Watched apps must never disappear from the list, even if the
+        // package-manager query missed them (Android 11+ visibility quirks
+        // on some ROMs): resolve them directly and fold any hit into the
+        // "Other installed apps" group below.
+        for (pkg in watched) {
+            if (pkg == packageName || installedLabels.containsKey(pkg)) continue
+            if (pkg in knownPkgs) continue
+            try {
+                val info = pm.getApplicationInfo(pkg, 0)
+                installedLabels[pkg] = pm.getApplicationLabel(info).toString()
+            } catch (e: Exception) {
+                // Not installed (or not resolvable) — nothing to list.
+            }
+        }
+
         // Recommended messengers, pinned to the top — listed even when not
         // installed (marked as such) so they stay easy to find and toggle.
-        val knownPkgs = HashSet<String>()
         rows.add(AppAdapter.Row.H(AppAdapter.Header(getString(R.string.apps_group_recommended))))
         for (m in Prefs.KNOWN_MESSAGERS) {
-            knownPkgs.add(m.pkg)
             rows.add(
                 AppAdapter.Row.A(
                     AppAdapter.AppEntry(
@@ -258,7 +273,15 @@ class SettingsActivity : AppCompatActivity() {
             // Save the user's full selection (recommended + others). New
             // defaults never clobber an existing saved selection — they only
             // apply until the first save (see Prefs.DEFAULT_WATCHED).
-            prefs.watchedApps = set
+            // Watched packages that are not in the list at all (e.g. an app
+            // that got uninstalled, or one the package query cannot see) are
+            // preserved, so toggling anything else never silently drops them.
+            val listed = rows
+                .filterIsInstance<AppAdapter.Row.A>()
+                .map { it.app.pkg }
+                .toSet()
+            val preserved = prefs.watchedApps.filter { it !in listed }
+            prefs.watchedApps = set + preserved
         }
     }
 

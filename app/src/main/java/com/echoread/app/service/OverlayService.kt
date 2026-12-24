@@ -11,12 +11,16 @@ import android.content.IntentFilter
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.provider.Settings
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -51,11 +55,20 @@ import kotlin.math.hypot
  *
  * State arrives through the same [ReadAloudService.BROADCAST_STATE] JSON the
  * main UI uses; commands are forwarded to [ReadAloudService] as intents.
- * The overlay hides itself while any EchoRead activity is in the foreground.
+ * The overlay hides itself while any EchoRead activity is in the foreground,
+ * and self-heals: if the system drops the window (OEM cleanup, memory
+ * pressure), the next state/screen event re-attaches it and raises it back
+ * on top of any other app's overlay.
  */
 class OverlayService : Service() {
 
     companion object {
+        /** Watchdog interval: re-check that the overlay window is still up. */
+        private const val HEARTBEAT_MS = 5_000L
+
+        /** How many recent messages the panel's picker lists. */
+        private const val RECENT_LIMIT = 7
+
         @Volatile
         var isRunning = false
             private set
@@ -96,6 +109,7 @@ class OverlayService : Service() {
     private lateinit var tvSender: TextView
     private lateinit var tvText: TextView
     private lateinit var tvProgress: TextView
+    private lateinit var recentContainer: LinearLayout
 
     private lateinit var params: WindowManager.LayoutParams
     private var screenW = 0
@@ -103,6 +117,7 @@ class OverlayService : Service() {
     private var expanded = false
     private var windowAdded = false
     private var lastStateJson: String? = null
+    private var lastRecentKey: String? = null
 
     // drag state
     private var initialX = 0
@@ -146,6 +161,7 @@ class OverlayService : Service() {
         tvSender = root.findViewById(R.id.tvOverlaySender)
         tvText = root.findViewById(R.id.tvOverlayText)
         tvProgress = root.findViewById(R.id.tvOverlayProgress)
+        recentContainer = root.findViewById(R.id.recentMessages)
 
         // Icon tints (the service inflates with the plain LayoutInflater, so
         // AppCompat's app:tint does not apply — tint in code instead).
@@ -236,12 +252,23 @@ class OverlayService : Service() {
         root.visibility =
             if (EchoReadApp.resumedActivities > 0) View.GONE else View.VISIBLE
 
+        // Periodic self-healing watchdog (see `heartbeat`).
+        handler.postDelayed(heartbeat, HEARTBEAT_MS)
+
         ContextCompat.registerReceiver(
             this, stateReceiver, IntentFilter(ReadAloudService.BROADCAST_STATE),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         ContextCompat.registerReceiver(
             this, listReceiver, IntentFilter(ReadAloudService.BROADCAST_LIST),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this, screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            },
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         application.registerActivityLifecycleCallbacks(lifecycleCallbacks)
@@ -262,8 +289,10 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        handler.removeCallbacks(heartbeat)
         runCatching { unregisterReceiver(stateReceiver) }
         runCatching { unregisterReceiver(listReceiver) }
+        runCatching { unregisterReceiver(screenReceiver) }
         runCatching { application.unregisterActivityLifecycleCallbacks(lifecycleCallbacks) }
         if (windowAdded) {
             runCatching { wm.removeView(root) }
@@ -330,6 +359,99 @@ class OverlayService : Service() {
         params.x = params.x.coerceIn(0, (screenW - w).coerceAtLeast(0))
         params.y = params.y.coerceIn(0, (screenH - h).coerceAtLeast(0))
         runCatching { wm.updateViewLayout(root, params) }
+    }
+
+    /**
+     * Self-healing: some devices/ROMs drop third-party overlay windows when
+     * the foreground app changes or under memory pressure. Any state/screen
+     * event re-checks attachment and re-adds the window if it went away.
+     */
+    private fun ensureWindowAttached() {
+        if (!windowAdded || root.isAttachedToWindow) return
+        runCatching { wm.addView(root, params) }
+        root.post { clampToScreen() }
+    }
+
+    /**
+     * Re-add the window to climb to the top of the overlay stack — used when
+     * the overlay becomes visible again, so another app's overlay (added
+     * while we were hidden) cannot sit on top of it.
+     */
+    private fun raiseOverlayWindow() {
+        if (!windowAdded || !root.isAttachedToWindow) return
+        runCatching {
+            wm.removeViewImmediate(root)
+            wm.addView(root, params)
+        }
+        root.post { clampToScreen() }
+    }
+
+    /**
+     * Periodic watchdog: re-attach the window if the system dropped it while
+     * idle (no state broadcast would otherwise trigger the event-driven
+     * checks), and stop for good if the overlay permission went away.
+     */
+    private val heartbeat = object : Runnable {
+        override fun run() {
+            if (!Settings.canDrawOverlays(this@OverlayService)) {
+                stopSelf()
+                return
+            }
+            ensureWindowAttached()
+            handler.postDelayed(this, HEARTBEAT_MS)
+        }
+    }
+
+    /**
+     * Recent captured messages, newest first — tap one to read from it.
+     * ACTION_READ_FROM ignores the read flag (the native core only filters
+     * by read status for "read from first unread"), so messages already
+     * marked as seen in their chat app are readable too. Rebuilt only when
+     * the message set actually changes.
+     */
+    private fun refreshRecentMessages() {
+        val msgs = store.listNewestFirst(RECENT_LIMIT)
+        val key = msgs.joinToString(",") { "${it.id}:${it.read}" }
+        if (key == lastRecentKey) return
+        lastRecentKey = key
+        recentContainer.removeAllViews()
+        if (msgs.isEmpty()) {
+            val hint = TextView(uiContext).apply {
+                setText(R.string.overlay_no_messages)
+                setPadding(dp(6), dp(4), dp(6), dp(4))
+                setTextColor(uiContext.getColor(R.color.overlay_on_surface_variant))
+                textSize = 12f
+            }
+            recentContainer.addView(hint)
+            return
+        }
+        val inflater = LayoutInflater.from(uiContext)
+        for (m in msgs) {
+            val row = inflater.inflate(
+                R.layout.item_overlay_message, recentContainer, false
+            )
+            val tv = row.findViewById<TextView>(R.id.tvMessage)
+            val sender = m.sender.ifEmpty { m.appName.ifEmpty { m.app } }
+            val sb = SpannableStringBuilder(sender)
+            sb.setSpan(
+                StyleSpan(Typeface.BOLD), 0, sender.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            sb.append(" · ")
+            sb.append(m.text)
+            tv.text = sb
+            tv.contentDescription =
+                getString(R.string.overlay_read_from_format, sender)
+            row.setOnClickListener {
+                send(
+                    ReadAloudService.ACTION_READ_FROM,
+                    ReadAloudService.EXTRA_ID to m.id,
+                    ReadAloudService.EXTRA_APP to m.app
+                )
+                collapse()
+            }
+            recentContainer.addView(row)
+        }
     }
 
     // --- drag / tap -------------------------------------------------------------
@@ -423,14 +545,23 @@ class OverlayService : Service() {
                 stopSelf()
                 return
             }
+            ensureWindowAttached()
             intent?.getStringExtra(ReadAloudService.EXTRA_STATE_JSON)?.let { render(it) }
         }
     }
 
     private val listReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
+            ensureWindowAttached()
             val json = lastStateJson
             if (json != null) render(json) else renderIdle()
+        }
+    }
+
+    /** Screen unlocked / user present: re-check the window (watchdog). */
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            ensureWindowAttached()
         }
     }
 
@@ -505,6 +636,7 @@ class OverlayService : Service() {
                 else -> ""
             }
         }
+        refreshRecentMessages()
     }
 
     private fun setBubbleRing(color: Int) {
@@ -580,7 +712,12 @@ class OverlayService : Service() {
         override fun onActivityPaused(a: Activity) {
             if (a.packageName != packageName) return
             ourActivities.remove(a)
-            if (ourActivities.isEmpty()) root.visibility = View.VISIBLE
+            if (ourActivities.isEmpty()) {
+                root.visibility = View.VISIBLE
+                // Another app's overlay may have been added while we were
+                // hidden — climb back on top of it.
+                raiseOverlayWindow()
+            }
         }
         override fun onActivityStopped(a: Activity) = Unit
         override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
