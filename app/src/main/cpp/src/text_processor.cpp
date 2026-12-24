@@ -86,7 +86,7 @@ std::string sanitize_for_tts(const std::string& text, bool keep_newlines) {
                 out += " less ";
                 continue;  // i already advanced past '<'
             case '>':
-                if (text.compare(start, 2, "=>") == 0) {
+                if (text.compare(start, 2, ">=") == 0) {
                     out += " then ";
                     i = start + 2;
                     continue;

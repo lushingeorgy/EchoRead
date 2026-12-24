@@ -28,8 +28,9 @@ struct PlayEvent {
 // and after the TTS engine reports completion (on_chunk_done).
 class PlayerController {
 public:
+    // spec §5.5: reading speed 0.5x .. 2.0x
     static constexpr float kMinSpeed = 0.5f;
-    static constexpr float kMaxSpeed = 3.0f;
+    static constexpr float kMaxSpeed = 2.0f;
 
     explicit PlayerController(MessageQueue& queue);
 
