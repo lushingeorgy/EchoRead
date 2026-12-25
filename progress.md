@@ -48,6 +48,20 @@ session; updated after meaningful progress.** The binding contract is
 - Added `run_tests.bat` (repo root): one-command runner — native suite
   by default; `run_tests.bat full` additionally runs gradle lintDebug +
   assembleDebug.
+
+### 2026-12-25
+
+- Design step (agents.md workflow 2) done in this worktree: deliverables
+  under `design/` — overlay panel, main hub, settings, onboarding (five
+  pages), full EN/RU copy list with resource keys, visual direction and
+  interaction notes.
+- Design decisions: "Read chat" replaces "Read unread"; session-scoped
+  recent list; accessibility permission block replaces notification access;
+  auto-play removed (read-on-trigger only); 3-way theme setting plus toolbar
+  cycle; new `illus_overlay` vector; `illus_permission` refreshed (bell
+  becomes a chat bubble).
+- Flagged for user veto: watched-app defaults read as WhatsApp, Telegram,
+  Signal, IMO, SMS (§5.4 "other major messengers" interpreted as those five).
 - User instruction (2026-12-24): execute the §8 migration per spec v1.0.0.
   This counts as the **final confirmation of the spec** — v1.0.0 is now
   binding; the "awaiting final user confirmation" status is resolved.
