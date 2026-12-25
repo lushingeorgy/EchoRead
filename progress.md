@@ -129,3 +129,15 @@ session; updated after meaningful progress.** The binding contract is
     exports are gone), `ReadAloudService` still calls the former (lines
     205/209), and `state_json` no longer carries `unreadCount` — these must
     be removed or rewired when the Kotlin side migrates.
+
+- Task t9 (version control): applied the endpoint-security keystore fix to
+  `run_lint.bat` - same block as `build_apk.bat` (f054f1f), byte-identical
+  (commit `4c1001b`): `JAVA_TOOL_OPTIONS=-Duser.home=%~dp0.android-home` +
+  in-tree debug-keystore seeding, so the lint gate (`:app:lintDebug` +
+  `:app:assembleDebug`) works in fresh worktrees under the java.exe write
+  restriction. Verified in a clean detached worktree at `4c1001b`:
+  `run_lint.bat` FINAL_EXIT=0, BUILD SUCCESSFUL (1m55s, 56 tasks), lint
+  report written, app-debug.apk produced, keystore + lock created in-tree
+  (.android-home). This resolves the t3 log note that `run_lint.bat` still
+  needed the one-liner; with the coder's `run_tests.bat` treatment (b7cb7b2)
+  all gradle-gate scripts are now covered.
