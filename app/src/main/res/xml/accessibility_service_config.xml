@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Accessibility service configuration (spec §5.1/§6).
+     EchoRead never auto-reads: the service is only asked to capture the
+     displayed conversation when the user taps "Read chat", and only for
+     watched apps (gated in code — the watched set is user-editable, so it
+     cannot live in this static config). -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="default"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/acc_desc"
+    android:notificationTimeout="200" />

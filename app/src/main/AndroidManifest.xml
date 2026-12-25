@@ -7,8 +7,8 @@
     <!-- Floating overlay controls on top of chat apps (special access,
          granted once via Settings → "Display over other apps"). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <!-- Optional: some TTS engines download network voices. -->
-    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- No INTERNET permission (spec §6/§8.7): the app is fully offline;
+         voice downloads belong to system TTS engines. -->
 
     <!-- Android 11+ package visibility: we need to list installed apps
          for the "watched apps" settings screen. -->
@@ -23,8 +23,6 @@
         <package android:name="com.whatsapp" />
         <package android:name="org.telegram.messenger" />
         <package android:name="org.thoughtcrime.securesms" />
-        <package android:name="com.facebook.orca" />
-        <package android:name="com.instagram.android" />
         <package android:name="com.google.android.apps.messaging" />
         <package android:name="com.samsung.android.messaging" />
         <package android:name="com.viber.voip" />
@@ -63,16 +61,20 @@
             android:name=".SettingsActivity"
             android:exported="false" />
 
-        <!-- Captures chat messages from other apps via the notification
-             stream. The user must enable it once in system settings. -->
+        <!-- Reads the chat conversation displayed in watched chat apps
+             (spec §5.1). The user enables it once in system accessibility
+             settings; reading only ever starts on an explicit "Read chat". -->
         <service
-            android:name=".service.ChatNotificationListener"
+            android:name=".service.ChatAccessibilityService"
             android:exported="true"
             android:label="@string/app_name"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
+                <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
         </service>
 
         <!-- Owns the native player + TTS engine; runs in the background. -->
