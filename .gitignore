@@ -29,3 +29,7 @@ tools/
 # OS
 .DS_Store
 Thumbs.db
+
+# Workspace-local Android user home (debug keystore under endpoint security)
+.android-home/
+
