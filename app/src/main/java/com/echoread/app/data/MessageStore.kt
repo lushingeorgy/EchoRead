@@ -17,9 +17,12 @@ data class StoredMessage(
 )
 
 /**
- * SQLite persistence for captured chat messages. Messages are kept in
- * insertion (chronological) order; `id` grows monotonically, which the
- * native player relies on for playlist slicing.
+ * SQLite persistence for messages captured by the accessibility reader
+ * (local history, spec §5.6/invariant 3). Messages are kept in insertion
+ * (chronological) order; `id` grows monotonically, which the native player
+ * relies on for playlist slicing. The read flag is local bookkeeping only
+ * (spec §5.3: a message is marked read when fully read aloud) — there is no
+ * unread concept (spec §7).
  */
 class MessageStore private constructor(context: Context) :
     SQLiteOpenHelper(context.applicationContext, DB_NAME, null, DB_VERSION) {
@@ -59,11 +62,15 @@ class MessageStore private constructor(context: Context) :
     }
 
     /**
-     * Inserts a message. Duplicate notifications (same app, time, text)
-     * are ignored. Returns the row id, or -1 when ignored.
+     * Stores a message captured from the screen. Content-based dedup
+     * (app + sender + text): repeated "Read chat" taps on the same screen
+     * do not pile up duplicates in the history — the existing row's id is
+     * returned instead. Trade-off (documented): two genuinely identical
+     * messages from the same sender collapse into one history row.
+     * Returns the row id, or -1 when the row could not be written.
      */
     fun insert(app: String, appName: String, sender: String, text: String, ts: Long): Long {
-        val dupKey = "$app|$ts|${text.hashCode()}"
+        val dupKey = "$app|$sender|${text.hashCode()}"
         val cv = ContentValues().apply {
             put("app", app)
             put("app_name", appName)
@@ -76,8 +83,14 @@ class MessageStore private constructor(context: Context) :
         val id = writableDatabase.insertWithOnConflict(
             "messages", null, cv, SQLiteDatabase.CONFLICT_IGNORE
         )
-        if (id != -1L) prune()
-        return id
+        if (id != -1L) {
+            prune()
+            return id
+        }
+        // Already stored: hand back the existing row's id.
+        readableDatabase.rawQuery(
+            "SELECT id FROM messages WHERE dup_key = ?", arrayOf(dupKey)
+        ).use { c -> return if (c.moveToFirst()) c.getLong(0) else -1L }
     }
 
     private fun prune() {
@@ -124,35 +137,10 @@ class MessageStore private constructor(context: Context) :
         }
     }
 
+    /** Records that a message has been fully read aloud (spec §5.3). */
     fun markRead(id: Long) {
         writableDatabase.execSQL(
             "UPDATE messages SET read = 1 WHERE id = ?", arrayOf(id.toString())
-        )
-    }
-
-    /**
-     * Marks the newest unread message matching app+sender+text as read.
-     * Returns its id (so the caller can sync the native queue), or -1 when
-     * there is no match. Queries the id first and marks exactly that row —
-     * duplicate sender+text can no longer mark the wrong message.
-     */
-    fun markReadMatching(app: String, sender: String, text: String): Long {
-        var id = -1L
-        readableDatabase.rawQuery(
-            """SELECT id FROM messages
-               WHERE app = ? AND sender = ? AND text = ? AND read = 0
-               ORDER BY id DESC LIMIT 1""",
-            arrayOf(app, sender, text)
-        ).use { c ->
-            if (c.moveToFirst()) id = c.getLong(0)
-        }
-        if (id > 0) markRead(id)
-        return id
-    }
-
-    fun markReadFrom(id: Long) {
-        writableDatabase.execSQL(
-            "UPDATE messages SET read = 1 WHERE id >= ?", arrayOf(id.toString())
         )
     }
 
@@ -165,19 +153,6 @@ class MessageStore private constructor(context: Context) :
         ).use { c ->
             return if (c.moveToFirst()) map(c) else null
         }
-    }
-
-    /** Oldest unread message id, or null when everything is read. */
-    fun firstUnreadId(): Long? {
-        readableDatabase.rawQuery(
-            "SELECT id FROM messages WHERE read = 0 ORDER BY id ASC LIMIT 1", null
-        ).use { c -> return if (c.moveToFirst()) c.getLong(0) else null }
-    }
-
-    fun unreadCount(): Int {
-        readableDatabase.rawQuery(
-            "SELECT COUNT(*) FROM messages WHERE read = 0", null
-        ).use { c -> return if (c.moveToFirst()) c.getInt(0) else 0 }
     }
 
     fun clear() {

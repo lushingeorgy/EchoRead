@@ -266,8 +266,8 @@ Java_com_echoread_app_NativeBridge_nativeQueuedCount(JNIEnv* env, jobject, jlong
 // spec §4.1 / §5.1: parse a captured chat screen into ordered messages
 // (oldest visible first). senders / texts / timestampLabels are parallel
 // string arrays, one entry per captured cell; entries (and whole arrays)
-// may be null. timestamps is an optional parallel long array (unix seconds,
-// 0 when unknown) and may be null.
+// may be null. Stateless: no player handle, timestamps stay 0 (the Kotlin
+// layer stamps capture time into local history when it enqueues).
 // Returns a JSON array [{"sender":..,"text":..,"timestamp":..}] for the
 // player queue, or null when the screen holds no readable messages.
 JNIEXPORT jstring JNICALL
@@ -275,8 +275,7 @@ Java_com_echoread_app_NativeBridge_nativeParseChatScreen(JNIEnv* env, jobject,
                                                          jstring app, jstring appName,
                                                          jobjectArray senders,
                                                          jobjectArray texts,
-                                                         jobjectArray timestampLabels,
-                                                         jlongArray timestamps) {
+                                                         jobjectArray timestampLabels) {
     auto cell_string = [&](jobjectArray arr, jsize i) -> std::string {
         if (!arr || i >= env->GetArrayLength(arr)) return "";
         auto o = env->GetObjectArrayElement(arr, i);
@@ -286,13 +285,6 @@ Java_com_echoread_app_NativeBridge_nativeParseChatScreen(JNIEnv* env, jobject,
         return s;
     };
 
-    std::vector<jlong> tsv;
-    if (timestamps) {
-        const jsize tn = env->GetArrayLength(timestamps);
-        tsv.assign(static_cast<size_t>(tn), 0);
-        if (tn > 0) env->GetLongArrayRegion(timestamps, 0, tn, tsv.data());
-    }
-
     const jsize n = texts ? env->GetArrayLength(texts) : 0;
     std::vector<echoread::ChatCell> cells;
     cells.reserve(static_cast<size_t>(n));
@@ -301,7 +293,6 @@ Java_com_echoread_app_NativeBridge_nativeParseChatScreen(JNIEnv* env, jobject,
         cell.sender = cell_string(senders, i);
         cell.text = cell_string(texts, i);
         cell.timestamp_label = cell_string(timestampLabels, i);
-        if (static_cast<size_t>(i) < tsv.size()) cell.timestamp = tsv[static_cast<size_t>(i)];
         cells.push_back(std::move(cell));
     }
 

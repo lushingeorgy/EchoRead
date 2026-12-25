@@ -36,22 +36,25 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import com.echoread.app.EchoReadApp
-import com.echoread.app.MainActivity
 import com.echoread.app.R
 import com.echoread.app.SettingsActivity
 import com.echoread.app.data.MessageStore
 import com.echoread.app.data.Prefs
+import com.echoread.app.data.StoredMessage
 import org.json.JSONObject
 import kotlin.math.hypot
 
 /**
- * Floating playback controls drawn on top of other (watched) apps.
+ * Floating playback controls drawn on top of other (watched) apps
+ * (spec §5.2).
  *
  * Two surfaces share one [WindowManager] window:
- *  - a collapsed 56dp bubble (drag anywhere, tap to expand),
- *  - an expanded panel with the full transport (prev/next message and
- *    sentence, play/pause, stop, speed cycling, "read unread", open app)
- *    and a one-tap × button that closes the overlay entirely.
+ *  - a collapsed 56dp bubble (drag anywhere, tap to expand, long-press for
+ *    Settings),
+ *  - an expanded panel: now-playing block, the "Read chat" trigger (§5.1),
+ *    the session recent-messages list (messages read aloud during the
+ *    current overlay session — tap one to replay from it), the full
+ *    transport, stop + speed, and a one-tap × that closes the overlay.
  *
  * State arrives through the same [ReadAloudService.BROADCAST_STATE] JSON the
  * main UI uses; commands are forwarded to [ReadAloudService] as intents.
@@ -66,8 +69,8 @@ class OverlayService : Service() {
         /** Watchdog interval: re-check that the overlay window is still up. */
         private const val HEARTBEAT_MS = 5_000L
 
-        /** How many recent messages the panel's picker lists. */
-        private const val RECENT_LIMIT = 7
+        /** Session recent-messages list cap (design/overlay-panel.md). */
+        private const val SESSION_LIMIT = 50
 
         @Volatile
         var isRunning = false
@@ -87,7 +90,7 @@ class OverlayService : Service() {
             }
         }
 
-        /** Stop the overlay (Settings toggle off). */
+        /** Stop the overlay (Settings toggle off / × button). */
         fun stop(context: Context) {
             isRunning = false
             context.stopService(Intent(context, OverlayService::class.java))
@@ -105,11 +108,15 @@ class OverlayService : Service() {
     private lateinit var dotState: View
     private lateinit var ibPlayPause: ImageButton
     private lateinit var btnSpeed: TextView
-    private lateinit var btnReadUnread: TextView
+    private lateinit var btnReadChat: TextView
     private lateinit var tvSender: TextView
     private lateinit var tvText: TextView
     private lateinit var tvProgress: TextView
     private lateinit var recentContainer: LinearLayout
+
+    /** Messages read aloud during this overlay session, newest first. */
+    private val sessionMessages = ArrayList<StoredMessage>()
+    private var sessionListKey: String? = null
 
     private lateinit var params: WindowManager.LayoutParams
     private var screenW = 0
@@ -117,7 +124,6 @@ class OverlayService : Service() {
     private var expanded = false
     private var windowAdded = false
     private var lastStateJson: String? = null
-    private var lastRecentKey: String? = null
 
     // drag state
     private var initialX = 0
@@ -157,7 +163,7 @@ class OverlayService : Service() {
         dotState = root.findViewById(R.id.dotState)
         ibPlayPause = root.findViewById(R.id.ibPlayPause)
         btnSpeed = root.findViewById(R.id.btnSpeed)
-        btnReadUnread = root.findViewById(R.id.btnReadUnread)
+        btnReadChat = root.findViewById(R.id.btnReadChat)
         tvSender = root.findViewById(R.id.tvOverlaySender)
         tvText = root.findViewById(R.id.tvOverlayText)
         tvProgress = root.findViewById(R.id.tvOverlayProgress)
@@ -175,7 +181,7 @@ class OverlayService : Service() {
         for (id in intArrayOf(
             R.id.btnCloseOverlay, R.id.btnCollapse, R.id.ibPrevMessage,
             R.id.ibPrevSentence, R.id.ibNextSentence, R.id.ibNextMessage,
-            R.id.ibStop, R.id.ibOpenApp
+            R.id.ibStop
         )) {
             root.findViewById<ImageView>(id)
                 .imageTintList = ColorStateList.valueOf(onSurfaceVariant)
@@ -234,10 +240,11 @@ class OverlayService : Service() {
             send(ReadAloudService.ACTION_STOP)
         }
         btnSpeed.setOnClickListener { cycleSpeed() }
-        btnReadUnread.setOnClickListener {
-            send(ReadAloudService.ACTION_PLAY_UNREAD)
+        // The primary trigger of the whole app (§5.1): reading only ever
+        // starts here, never automatically.
+        btnReadChat.setOnClickListener {
+            send(ReadAloudService.ACTION_READ_CHAT)
         }
-        root.findViewById<ImageButton>(R.id.ibOpenApp).setOnClickListener { openApp() }
 
         try {
             wm.addView(root, params)
@@ -289,6 +296,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         isRunning = false
+        sessionMessages.clear()
         handler.removeCallbacks(heartbeat)
         runCatching { unregisterReceiver(stateReceiver) }
         runCatching { unregisterReceiver(listReceiver) }
@@ -336,6 +344,7 @@ class OverlayService : Service() {
         expanded = true
         prefs.overlayExpanded = true
         applyExpanded()
+        renderLastState()
     }
 
     private fun collapse() {
@@ -345,9 +354,11 @@ class OverlayService : Service() {
         applyExpanded()
     }
 
-    /** One-tap ×: the overlay is off until re-enabled in Settings. */
+    /** One-tap ×: the overlay is off until re-enabled in Settings; the
+     *  session list is cleared with it (design/overlay-panel.md). */
     private fun closeOverlay() {
         prefs.overlayEnabled = false
+        sessionMessages.clear()
         Toast.makeText(this, R.string.overlay_closed, Toast.LENGTH_SHORT).show()
         stopSelf()
     }
@@ -388,8 +399,8 @@ class OverlayService : Service() {
 
     /**
      * Periodic watchdog: re-attach the window if the system dropped it while
-     * idle (no state broadcast would otherwise trigger the event-driven
-     * checks), and stop for good if the overlay permission went away.
+     * idle, refresh the Read-chat gating, and stop for good if the overlay
+     * permission went away.
      */
     private val heartbeat = object : Runnable {
         override fun run() {
@@ -398,24 +409,40 @@ class OverlayService : Service() {
                 return
             }
             ensureWindowAttached()
+            updateReadChatGating()
             handler.postDelayed(this, HEARTBEAT_MS)
         }
     }
 
+    // --- session history (design/overlay-panel.md) -----------------------------
+
     /**
-     * Recent captured messages, newest first — tap one to read from it.
-     * ACTION_READ_FROM ignores the read flag (the native core only filters
-     * by read status for "read from first unread"), so messages already
-     * marked as seen in their chat app are readable too. Rebuilt only when
-     * the message set actually changes.
+     * Messages read aloud during the current overlay session, newest first,
+     * capped at [SESSION_LIMIT]; cleared when the overlay is closed. Tap an
+     * entry to replay from that message. Rebuilt only when the set changes.
      */
-    private fun refreshRecentMessages() {
-        val msgs = store.listNewestFirst(RECENT_LIMIT)
-        val key = msgs.joinToString(",") { "${it.id}:${it.read}" }
-        if (key == lastRecentKey) return
-        lastRecentKey = key
+    private fun appendSessionMessages(ids: LongArray) {
+        var changed = false
+        // Newest completion first: insert in reverse so the list stays
+        // newest-first on repeated broadcasts.
+        for (i in ids.indices.reversed()) {
+            val m = store.byId(ids[i]) ?: continue
+            if (sessionMessages.any { it.id == m.id }) continue
+            sessionMessages.add(0, m)
+            changed = true
+        }
+        while (sessionMessages.size > SESSION_LIMIT) {
+            sessionMessages.removeAt(sessionMessages.size - 1)
+        }
+        if (changed) renderSessionList()
+    }
+
+    private fun renderSessionList() {
+        val key = sessionMessages.joinToString(",") { it.id.toString() }
+        if (key == sessionListKey) return
+        sessionListKey = key
         recentContainer.removeAllViews()
-        if (msgs.isEmpty()) {
+        if (sessionMessages.isEmpty()) {
             val hint = TextView(uiContext).apply {
                 setText(R.string.overlay_no_messages)
                 setPadding(dp(6), dp(4), dp(6), dp(4))
@@ -426,7 +453,7 @@ class OverlayService : Service() {
             return
         }
         val inflater = LayoutInflater.from(uiContext)
-        for (m in msgs) {
+        for (m in sessionMessages) {
             val row = inflater.inflate(
                 R.layout.item_overlay_message, recentContainer, false
             )
@@ -440,8 +467,7 @@ class OverlayService : Service() {
             sb.append(" · ")
             sb.append(m.text)
             tv.text = sb
-            tv.contentDescription =
-                getString(R.string.overlay_read_from_format, sender)
+            tv.contentDescription = getString(R.string.action_read_from_here)
             row.setOnClickListener {
                 send(
                     ReadAloudService.ACTION_READ_FROM,
@@ -452,6 +478,22 @@ class OverlayService : Service() {
             }
             recentContainer.addView(row)
         }
+    }
+
+    // --- Read chat gating (design/README.md) -----------------------------------
+
+    /**
+     * "Read chat" is enabled only while a watched app with a detectable chat
+     * is in the foreground; otherwise it is disabled and shows the hint.
+     */
+    private fun updateReadChatGating() {
+        val acc = ChatAccessibilityService.instance
+        val canRead = acc != null && acc.isWatchedChatForeground()
+        btnReadChat.isEnabled = canRead
+        btnReadChat.alpha = if (canRead) 1.0f else 0.5f
+        btnReadChat.setText(
+            if (canRead) R.string.overlay_read_chat else R.string.overlay_read_chat_hint
+        )
     }
 
     // --- drag / tap -------------------------------------------------------------
@@ -553,8 +595,9 @@ class OverlayService : Service() {
     private val listReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             ensureWindowAttached()
-            val json = lastStateJson
-            if (json != null) render(json) else renderIdle()
+            intent?.getLongArrayExtra(ReadAloudService.EXTRA_IDS)
+                ?.let { appendSessionMessages(it) }
+            renderLastState()
         }
     }
 
@@ -562,7 +605,13 @@ class OverlayService : Service() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             ensureWindowAttached()
+            updateReadChatGating()
         }
+    }
+
+    private fun renderLastState() {
+        val json = lastStateJson
+        if (json != null) render(json) else renderIdle()
     }
 
     private fun renderIdle() {
@@ -580,7 +629,6 @@ class OverlayService : Service() {
             return
         }
         val state = st.optString("state", "idle")
-        val unread = store.unreadCount()
 
         // Bubble ring + state dot.
         setBubbleRing(
@@ -604,25 +652,23 @@ class OverlayService : Service() {
 
         val speed = st.optDouble("speed", prefs.speed.toDouble())
         btnSpeed.text = getString(R.string.speed_format, speed)
-        btnReadUnread.text = if (unread > 0)
-            getString(R.string.overlay_read_unread_with_count, unread)
-        else
-            getString(R.string.overlay_read_unread)
 
         if (state == "idle") {
             tvSender.text = getString(R.string.overlay_idle)
-            tvText.text = if (unread > 0)
-                resources.getQuantityString(R.plurals.overlay_unread, unread, unread)
-            else ""
+            tvText.text = ""
             tvProgress.text = ""
         } else {
-            val msg = store.byId(st.optLong("messageId", 0))
-            tvSender.text = if (msg != null) {
-                if (msg.appName.isNotEmpty()) "${msg.sender} · ${msg.appName}"
-                else msg.sender
+            tvSender.text = if (state == "paused") {
+                getString(R.string.overlay_paused)
             } else {
-                getString(R.string.overlay_reading)
+                val msg = store.byId(st.optLong("messageId", 0))
+                when {
+                    msg == null -> getString(R.string.overlay_reading)
+                    msg.appName.isNotEmpty() -> "${msg.sender} · ${msg.appName}"
+                    else -> msg.sender
+                }
             }
+            val msg = store.byId(st.optLong("messageId", 0))
             tvText.text = msg?.text ?: ""
             val s = st.optInt("sentence", -1)
             val n = st.optInt("sentenceCount", 0)
@@ -636,7 +682,8 @@ class OverlayService : Service() {
                 else -> ""
             }
         }
-        refreshRecentMessages()
+        updateReadChatGating()
+        renderSessionList()
     }
 
     private fun setBubbleRing(color: Int) {
@@ -654,7 +701,8 @@ class OverlayService : Service() {
         when (state) {
             "playing" -> send(ReadAloudService.ACTION_PAUSE)
             "paused" -> send(ReadAloudService.ACTION_RESUME)
-            else -> send(ReadAloudService.ACTION_PLAY_UNREAD)
+            // Idle: reading a chat is started from "Read chat" (§5.1), not
+            // from the transport.
         }
     }
 
@@ -665,13 +713,6 @@ class OverlayService : Service() {
         val next = speedSteps.firstOrNull { it > current + 0.001 } ?: speedSteps.first()
         prefs.speed = next
         send(ReadAloudService.ACTION_SET_SPEED, ReadAloudService.EXTRA_SPEED to next)
-    }
-
-    private fun openApp() {
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
     }
 
     private fun send(action: String, vararg extras: Pair<String, Any>) {
@@ -692,9 +733,8 @@ class OverlayService : Service() {
                 ContextCompat.startForegroundService(this, i)
             }
         } catch (e: Exception) {
-            Toast.makeText(
-                this, R.string.overlay_playback_start_failed, Toast.LENGTH_SHORT
-            ).show()
+            // The notification and the main UI surface playback state; the
+            // overlay itself needs no error toast here.
         }
     }
 
@@ -717,6 +757,7 @@ class OverlayService : Service() {
                 // Another app's overlay may have been added while we were
                 // hidden — climb back on top of it.
                 raiseOverlayWindow()
+                updateReadChatGating()
             }
         }
         override fun onActivityStopped(a: Activity) = Unit
