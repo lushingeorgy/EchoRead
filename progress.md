@@ -55,34 +55,34 @@ session; updated after meaningful progress.** The binding contract is
 ### 2026-12-25
 
 - Task t1 (version control, agents.md workflow step 1): prepared the task
-  worktree .agents/worktrees/dsh-17825d2a-0c72 (branch dsh-17825d2a-0c72)
+  worktree `.agents/worktrees/dsh-17825d2a-0c72` (branch `dsh-17825d2a-0c72`)
   and verified the baseline:
   - Imported the main tree's uncommitted pre-workflow state (overlay
     recent-messages list, self-healing overlay watchdog, watched-apps
     robustness, messenger package-visibility queries, workspace-local gradle
-    env in the build scripts) as commit 527c3ce.
+    env in the build scripts) as commit `527c3ce`.
   - Committed the binding contract docs (spec.md v1.0.0, agents.md,
-    progress.md) as commit 9b6efff; the 2026-12-24 user instruction to
+    progress.md) as commit `9b6efff`; the 2026-12-24 user instruction to
     execute the §8 migration is recorded there as the final spec
     confirmation.
-  - Build environment: local.properties (sdk.dir -> 	ools/android-sdk);
-    junctions 	ools/ -> main-tree tools (JDK 17, Android SDK) and
-    .gradle-home/ -> main-tree gradle cache (warm; no re-downloads).
-  - Baseline gates, verified in a clean detached worktree at 054f1f (so
+  - Build environment: `local.properties` (sdk.dir -> `tools/android-sdk`);
+    junctions `tools/` -> main-tree tools (JDK 17, Android SDK) and
+    `.gradle-home/` -> main-tree gradle cache (warm; no re-downloads).
+  - Baseline gates, verified in a clean detached worktree at `f054f1f` (so
     the in-progress t2/t3 edits in the shared worktree stay untouched):
-    native suite 366/366 passed; uild_apk.bat assembleDebug succeeded
+    native suite 366/366 passed; `build_apk.bat` assembleDebug succeeded
     (app-debug.apk produced).
-- Fixed an environment blocker for fresh builds (commit 054f1f): endpoint
+- Fixed an environment blocker for fresh builds (commit `f054f1f`): endpoint
   security blocks java.exe writes outside the project tree, so
-  :app:validateSigningDebug failed on ~/.android/debug.keystore.lock
+  `:app:validateSigningDebug` failed on `~/.android/debug.keystore.lock`
   (the main tree's earlier successful build reused cached signing results).
-  uild_apk.bat now sets JAVA_TOOL_OPTIONS=-Duser.home=<tree>\.android-home
+  `build_apk.bat` now sets `JAVA_TOOL_OPTIONS=-Duser.home=<tree>\.android-home`
   so AGP's debug keystore lands inside the workspace, seeded from the
-  canonical keystore. un_lint.bat and un_tests.bat full still need the
+  canonical keystore. `run_lint.bat` and `run_tests.bat full` still need the
   same treatment before their gradle gates run.
 - Note: a stale main-tree copy of progress.md briefly overwrote the
   committed confirmation entry in the working tree; restored from git
-  (commit 9b6efff). Worktree docs are canonical - do not re-copy them
+  (commit `9b6efff`). Worktree docs are canonical - do not re-copy them
   from the main tree.
 - Design step (agents.md workflow 2, task t2) done: deliverables under
   `design/` — overlay panel, main hub, settings, onboarding (five pages),
