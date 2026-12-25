@@ -59,28 +59,6 @@ bool MessageQueue::mark_read(long long id) {
     return true;
 }
 
-size_t MessageQueue::mark_read_from(long long id) {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto it = index_.find(id);
-    if (it == index_.end()) return 0;
-    size_t count = 0;
-    for (size_t k = it->second; k < msgs_.size(); k++) {
-        if (!msgs_[k].read) {
-            msgs_[k].read = true;
-            count++;
-        }
-    }
-    return count;
-}
-
-size_t MessageQueue::unread_count() const {
-    std::lock_guard<std::mutex> lk(mu_);
-    size_t count = 0;
-    for (const auto& m : msgs_)
-        if (!m.read) count++;
-    return count;
-}
-
 std::vector<Message> MessageQueue::snapshot() const {
     std::lock_guard<std::mutex> lk(mu_);
     return msgs_;
@@ -94,14 +72,6 @@ std::vector<long long> MessageQueue::ids_from(long long id, const std::string& a
     for (size_t k = it->second; k < msgs_.size(); k++) {
         if (app.empty() || msgs_[k].app == app) out.push_back(msgs_[k].id);
     }
-    return out;
-}
-
-std::vector<long long> MessageQueue::unread_ids() const {
-    std::lock_guard<std::mutex> lk(mu_);
-    std::vector<long long> out;
-    for (const auto& m : msgs_)
-        if (!m.read) out.push_back(m.id);
     return out;
 }
 

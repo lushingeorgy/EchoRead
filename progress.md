@@ -10,7 +10,7 @@ session; updated after meaningful progress.** The binding contract is
 - **Code:** legacy notification-based build (commit `ba6891e`, v1.0) — not yet
   migrated to the spec's target model.
 - **Migration:** not started.
-- **Tests:** automated native suite for the C++ core in place (366 checks,
+- **Tests:** automated native suite for the C++ core in place (395 checks,
   all passing); `run_tests.bat` runs the §2.4 quality gates.
 
 ## Migration checklist (spec §8)
@@ -95,3 +95,37 @@ session; updated after meaningful progress.** The binding contract is
   becomes a chat bubble).
 - Flagged for user veto: watched-app defaults read as WhatsApp, Telegram,
   Signal, IMO, SMS (§5.4 "other major messengers" interpreted as those five).
+- Task t3 (coder — C++ core side of the migration, spec §4.1/§5.1/§7/§8.3):
+  - New `chat_screen_parser` module (headers `include/echoread/`, sources
+    `src/`): `parse_chat_screen()` turns captured chat cells (sender / text /
+    timestamp label) into ordered `Message`s, oldest visible first, ready for
+    the player queue. Drops empty/whitespace-only cells (separators, empty
+    bubbles), normalizes text (CRLF/CR -> LF, space/tab runs collapsed,
+    indentation and surrounding whitespace trimmed, newlines preserved), and
+    collapses consecutive duplicate captures from overlapping screen grabs.
+    Android-free and desktop-testable.
+  - Retired unread-based logic (spec §7 no-unread concept, §8.2): removed
+    `MessageQueue::unread_count / unread_ids / mark_read_from`,
+    `PlayerController::read_from_first_unread / unread_count`, the
+    `unreadCount` field of the player state JSON, and the JNI exports
+    `nativeReadFromFirstUnread` / `nativeUnreadCount`. Kept the local-history
+    read-marking of §5.3 (a message is marked read when fully read aloud) —
+    `MessageQueue::mark_read`, the player's read log and `mark_read_now` all
+    stay.
+  - JNI boundary in sync: new `nativeParseChatScreen` (parallel sender/text/
+    timestamp-label string arrays in, JSON message list out); jni_bridge.cpp
+    compile-checked standalone against the JDK 17 headers. CMakeLists and the
+    `run_tests.bat` cl list gained `src/chat_screen_parser.cpp`.
+  - Native suite (§2.6): four new parser test functions (ordering/fields,
+    non-message dropping, text normalization, dedupe) plus a
+    screen -> queue -> playback flow test; all unread-dependent tests rewritten
+    around the new model. 395 checks, all passing.
+  - `run_tests.bat full` mode: added the endpoint-security treatment from
+    `f054f1f` (`JAVA_TOOL_OPTIONS=-Duser.home=<tree>\.android-home` plus
+    in-tree debug-keystore seeding) so the tester's gradle gates run in fresh
+    worktrees. `run_lint.bat` still needs the same one-liner.
+  - Handoff note for the Kotlin migration task: `NativeBridge.kt` still
+    declares `nativeReadFromFirstUnread` / `nativeUnreadCount` (the JNI
+    exports are gone), `ReadAloudService` still calls the former (lines
+    205/209), and `state_json` no longer carries `unreadCount` — these must
+    be removed or rewired when the Kotlin side migrates.

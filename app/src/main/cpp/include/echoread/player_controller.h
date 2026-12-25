@@ -38,7 +38,6 @@ public:
     // Adds a message to the queue. Returns the stored id.
     long long enqueue(const Message& m);
     size_t queued_count() const;
-    size_t unread_count() const;
 
     // --- playback commands ---------------------------------------------
     // Reads exactly one message.
@@ -46,8 +45,6 @@ public:
     // Reads the given message and everything after it (optionally filtered
     // to one app / chat). Empty app = all chats.
     bool read_from(long long id, const std::string& app = "");
-    // Reads every unread message, oldest first.
-    bool read_from_first_unread();
     bool pause();
     bool resume();
     bool stop();

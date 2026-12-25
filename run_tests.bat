@@ -30,7 +30,7 @@ if not defined VCVARS (
 if not exist "%ROOT%build_native" mkdir "%ROOT%build_native"
 call "%VCVARS%" >nul 2>&1
 cd /d "%ROOT%build_native"
-cl /nologo /std:c++17 /EHsc /W3 /utf-8 /Od /I"%ROOT%app\src\main\cpp\include" "%ROOT%app\src\main\cpp\src\text_processor.cpp" "%ROOT%app\src\main\cpp\src\sentence_splitter.cpp" "%ROOT%app\src\main\cpp\src\message_queue.cpp" "%ROOT%app\src\main\cpp\src\player_controller.cpp" "%ROOT%app\src\main\cpp\test\native_test.cpp" /Fe:native_test.exe
+cl /nologo /std:c++17 /EHsc /W3 /utf-8 /Od /I"%ROOT%app\src\main\cpp\include" "%ROOT%app\src\main\cpp\src\text_processor.cpp" "%ROOT%app\src\main\cpp\src\sentence_splitter.cpp" "%ROOT%app\src\main\cpp\src\message_queue.cpp" "%ROOT%app\src\main\cpp\src\player_controller.cpp" "%ROOT%app\src\main\cpp\src\chat_screen_parser.cpp" "%ROOT%app\src\main\cpp\test\native_test.cpp" /Fe:native_test.exe
 if errorlevel 1 (
     echo [NATIVE] FAIL: build failed
     exit /b 1
@@ -60,6 +60,12 @@ set "TMP=%GRADLE_USER_HOME%\tmp"
 set "TEMP=%GRADLE_USER_HOME%\tmp"
 set "GRADLE_OPTS=-Djava.io.tmpdir=%GRADLE_USER_HOME%\tmp"
 set "ORG_GRADLE_PROJECT_kotlin_compiler_execution_strategy=in-process"
+rem Endpoint security blocks java.exe writes outside the project tree, and
+rem AGP wants its debug keystore under %USERPROFILE%\.android. Same pattern
+rem as build_apk.bat: redirect user.home into the tree and seed the keystore.
+set "JAVA_TOOL_OPTIONS=-Duser.home=%ROOT%.android-home"
+if not exist "%ROOT%.android-home\.android" mkdir "%ROOT%.android-home\.android"
+if not exist "%ROOT%.android-home\.android\debug.keystore" if exist "%USERPROFILE%\.android\debug.keystore" copy /y "%USERPROFILE%\.android\debug.keystore" "%ROOT%.android-home\.android\debug.keystore" >nul
 cd /d "%ROOT%"
 call "%ROOT%gradlew.bat" --no-daemon --console=plain --continue :app:lintDebug :app:assembleDebug
 set "GRC=%ERRORLEVEL%"
