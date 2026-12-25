@@ -1,7 +1,7 @@
 package com.echoread.app.service
 
 import android.content.Intent
-import android.service.accessibility.AccessibilityService
+import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import com.echoread.app.data.Prefs

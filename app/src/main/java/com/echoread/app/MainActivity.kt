@@ -5,13 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
-import android.widget.PopupMenu
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
@@ -25,6 +24,12 @@ import com.echoread.app.service.ReadAloudService
 import com.echoread.app.ui.MessageAdapter
 import org.json.JSONObject
 
+/**
+ * The app hub (spec §9.1): settings entry, voice/speed/theme controls and
+ * the read-only message history with tap-to-replay. No live capture list,
+ * no "read from first unread" — reading a live chat is triggered from the
+ * overlay ("Read chat", §5.1).
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -62,13 +67,12 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        adapter = MessageAdapter { msg, anchor -> showItemMenu(msg, anchor) }
+        // Read-only history: tapping a row (or its replay button) replays
+        // from that message onward (§5.6).
+        adapter = MessageAdapter { msg -> replay(msg) }
         binding.listMessages.layoutManager = LinearLayoutManager(this)
         binding.listMessages.adapter = adapter
 
-        binding.btnReadUnread.setOnClickListener {
-            sendCommand(ReadAloudService.ACTION_PLAY_UNREAD)
-        }
         binding.ibPlayPause.setOnClickListener { onPlayPauseClicked() }
         binding.ibPrevSentence.setOnClickListener {
             sendCommand(ReadAloudService.ACTION_PREV_SENTENCE)
@@ -122,58 +126,21 @@ class MainActivity : AppCompatActivity() {
         runCatching { unregisterReceiver(listReceiver) }
     }
 
-    // --- list ----------------------------------------------------------------
+    // --- history ----------------------------------------------------------------
 
     private fun reload() {
         val items = store.listNewestFirst(500)
         adapter.submit(items)
         binding.tvEmpty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
-        val unread = store.unreadCount()
-        binding.btnReadUnread.text = if (unread > 0)
-            getString(R.string.read_first_unread_with_count, unread)
-        else
-            getString(R.string.read_first_unread)
     }
 
-    private fun showItemMenu(msg: StoredMessage, anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, R.string.action_read_this)
-        popup.menu.add(0, 2, 1, R.string.action_read_from_here)
-        popup.menu.add(0, 3, 2, R.string.action_mark_read)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> sendCommand(
-                    ReadAloudService.ACTION_PLAY_MESSAGE,
-                    ReadAloudService.EXTRA_ID to msg.id
-                )
-                2 -> sendCommand(
-                    ReadAloudService.ACTION_READ_FROM,
-                    ReadAloudService.EXTRA_ID to msg.id,
-                    ReadAloudService.EXTRA_APP to msg.app
-                )
-                3 -> markRead(msg)
-            }
-            true
-        }
-        popup.show()
-    }
-
-    private fun markRead(msg: StoredMessage) {
-        store.markRead(msg.id)
-        if (ReadAloudService.isRunning) {
-            // Keep the native queue's read flags in sync.
-            sendCommand(
-                ReadAloudService.ACTION_ENQUEUE,
-                ReadAloudService.EXTRA_ID to msg.id,
-                ReadAloudService.EXTRA_APP to msg.app,
-                ReadAloudService.EXTRA_APP_NAME to msg.appName,
-                ReadAloudService.EXTRA_SENDER to msg.sender,
-                ReadAloudService.EXTRA_TEXT to msg.text,
-                ReadAloudService.EXTRA_TS to msg.ts,
-                ReadAloudService.EXTRA_READ to true
-            )
-        }
-        reload()
+    /** Replay from this message onward (§5.6). */
+    private fun replay(msg: StoredMessage) {
+        sendCommand(
+            ReadAloudService.ACTION_READ_FROM,
+            ReadAloudService.EXTRA_ID to msg.id,
+            ReadAloudService.EXTRA_APP to msg.app
+        )
     }
 
     // --- player bar ----------------------------------------------------------
@@ -183,7 +150,8 @@ class MainActivity : AppCompatActivity() {
         when (state) {
             "playing" -> sendCommand(ReadAloudService.ACTION_PAUSE)
             "paused" -> sendCommand(ReadAloudService.ACTION_RESUME)
-            else -> sendCommand(ReadAloudService.ACTION_PLAY_UNREAD)
+            // Idle: playback starts from the overlay ("Read chat") or from
+            // a history tap (§5.1); there is nothing to resume here.
         }
     }
 
@@ -284,29 +252,30 @@ class MainActivity : AppCompatActivity() {
 
     // --- theme / menu ----------------------------------------------------------
 
-    private fun isNight(): Boolean =
-        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-
-    private fun toggleTheme() {
-        val mode = if (isNight()) AppCompatDelegate.MODE_NIGHT_NO
-        else AppCompatDelegate.MODE_NIGHT_YES
+    /** Cycle system → light → dark (design/main-hub.md), toast the mode. */
+    private fun cycleTheme() {
+        val (mode, toastRes) = when (prefs.themeMode) {
+            AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM ->
+                AppCompatDelegate.MODE_NIGHT_NO to R.string.theme_toast_light
+            AppCompatDelegate.MODE_NIGHT_NO ->
+                AppCompatDelegate.MODE_NIGHT_YES to R.string.theme_toast_dark
+            else ->
+                AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM to R.string.theme_toast_system
+        }
         prefs.themeMode = mode
         AppCompatDelegate.setDefaultNightMode(mode)
+        Toast.makeText(this, toastRes, Toast.LENGTH_SHORT).show()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.menu_main, menu)
-        menu.findItem(R.id.action_theme)?.setIcon(
-            if (isNight()) R.drawable.ic_light_mode else R.drawable.ic_dark_mode
-        )
         return true
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
             R.id.action_theme -> {
-                toggleTheme()
+                cycleTheme()
                 true
             }
             R.id.action_settings -> {

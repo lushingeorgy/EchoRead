@@ -7,9 +7,10 @@ session; updated after meaningful progress.** The binding contract is
 ## Status snapshot
 
 - **Spec:** v1.0.0 — confirmed by the user 2026-12-24; binding contract.
-- **Code:** legacy notification-based build (commit `ba6891e`, v1.0) — not yet
-  migrated to the spec's target model.
-- **Migration:** not started.
+- **Code:** migrated to the accessibility-based reading model on branch
+  `dsh-17825d2a-0c72` (tasks t3 C++ core + t4 Android side); awaiting the
+  README rewrite (t9-scope) and Russian localization before merge.
+- **Migration:** checklist below; items 1–7 done in this worktree.
 - **Tests:** automated native suite for the C++ core in place (395 checks,
   all passing); `run_tests.bat` runs the §2.4 quality gates.
 
@@ -17,14 +18,14 @@ session; updated after meaningful progress.** The binding contract is
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Remove `ChatNotificationListener` + notification-access flows | pending |
-| 2 | Remove "Read from first unread" / unread-based flows | pending |
-| 3 | Add AccessibilityService chat reader (C++ parsing + native tests) | pending |
-| 4 | Rebuild overlay: transport + "Read chat" + session recent list | pending |
-| 5 | Update Settings (watched apps gate reader; accessibility flow) | pending |
-| 6 | Rewrite onboarding for accessibility-based model | pending |
-| 7 | Remove `INTERNET` permission | pending |
-| 8 | String extraction + Russian localization (`values-ru`) | pending |
+| 1 | Remove `ChatNotificationListener` + notification-access flows | done (t4) |
+| 2 | Remove "Read from first unread" / unread-based flows | done (t3 core + t4) |
+| 3 | Add AccessibilityService chat reader (C++ parsing + native tests) | done (t3 + t4) |
+| 4 | Rebuild overlay: transport + "Read chat" + session recent list | done (t4) |
+| 5 | Update Settings (watched apps gate reader; accessibility flow) | done (t4) |
+| 6 | Rewrite onboarding for accessibility-based model | done (t4) |
+| 7 | Remove `INTERNET` permission | done (t4) |
+| 8 | String extraction + Russian localization (`values-ru`) | EN done; RU pending |
 | 9 | Update README to match new model (incl. WAKE_LOCK row) | pending |
 
 ## Log
@@ -95,6 +96,83 @@ session; updated after meaningful progress.** The binding contract is
   becomes a chat bubble).
 - Flagged for user veto: watched-app defaults read as WhatsApp, Telegram,
   Signal, IMO, SMS (§5.4 "other major messengers" interpreted as those five).
+- User veto resolved 2026-12-25: **Big 5 on, rest off** — WhatsApp,
+  Telegram, Signal, IMO and the SMS apps on by default; the other
+  recommended messengers (Snapchat, Skype, Threema, Discord, Viber, Line)
+  listed but off. Matches `Prefs.DEFAULT_WATCHED` as implemented in t4.
+- Task t4 (coder — Android side of the migration, spec §8.1–§8.7, §5.1,
+  §5.2, §5.6–§5.8, §6, §9). Work committed in three chunks on
+  `dsh-17825d2a-0c72`:
+  - **(1/3) resources**: `strings.xml` rewritten per design/copy.md (all
+    notification-access/unread strings removed, new accessibility-model
+    keys added); manifest — `ChatNotificationListener` registration and the
+    `INTERNET` permission removed (§8.1/§8.7), `ChatAccessibilityService`
+    registered with `BIND_ACCESSIBILITY_SERVICE` +
+    `res/xml/accessibility_service_config.xml`; `illus_permission`
+    refreshed (bell → chat bubble) and new `illus_overlay` drawn per
+    design/onboarding.md.
+  - **(2/3) data/JNI/services**: `ChatNotificationListener` deleted; new
+    `ChatAccessibilityService` (watched-app gated in code, on-demand cell
+    extraction feeding the C++ parser; read-on-trigger only, never
+    auto-read); `ReadAloudService` rewritten — `ACTION_READ_CHAT` captures
+    → `nativeParseChatScreen` → local history → play oldest-first; session
+    polling continues reading new messages while the user stays in the chat
+    and stops when they leave or press stop (§5.1); all unread/auto-play/
+    listener-enqueue flows removed (§8.2); notification keeps transport
+    controls (invariant 4) with no unread counts; `OverlayService`
+    rebuilt per design/overlay-panel.md — "Read chat" trigger (gated on a
+    watched chat in the foreground, else the hint string) replaces "Read
+    unread", session recent-messages list (newest first, cap 50, cleared on
+    close) replaces the captured-messages list, open-app button removed
+    (long-press opens Settings); `NativeBridge`/`jni_bridge.cpp` — unread
+    natives removed, stateless `nativeParseChatScreen` added (signatures
+    kept in sync); `Prefs` — auto-play removed, overlay default on,
+    defaults = Big 5 per the resolved veto; `MessageStore` —
+    content-based dedup insert for captured messages, unread queries and
+    notification-era helpers removed.
+  - **(3/3) UI**: `MainActivity` is the hub (§9.1) — settings entry,
+    voice/speed/theme controls (3-way theme cycle with toast), read-only
+    history with tap-to-replay (§5.6); no capture list, no unread button;
+    `SettingsActivity` per design/settings.md — Reading (accessibility
+    status + system screen), Watched apps, Overlay controls (permission
+    flow), Voice and speed, Appearance, Data (clear history with
+    confirmation dialog); onboarding rewritten to five accessibility-model
+    pages (§5.8) with per-page permission buttons; `dialog_speed.xml`
+    range labels now use `speed_min_label`/`speed_max_label` (the corrupted
+    hardcoded "×" literals are gone); all new UI written against string
+    resources from the start (§5.9; `values-ru` is the localize task).
+  - Build: `build_apk.bat` assembleDebug **BUILD SUCCESSFUL** (two fixes
+    during the work: `accessibilityFlags="default"` rejected by aapt —
+    attribute dropped; wrong `android.service.accessibility` import —
+    corrected to `android.accessibilityservice`).
+  - JVM unit tests (§2.6): none added — the project has no JVM test
+    infrastructure and adding a test dependency was not approved; all new
+    logic worth testing lives in the C++ core (covered by the 395-check
+    native suite), the Kotlin additions are thin Android-framework glue.
+  - **Manual checklist for device testing** (§2.6, UI/service changes):
+    1. fresh install → onboarding shows 5 pages; page 2/3 buttons open the
+       system accessibility / overlay screens; Skip lands on the hub;
+    2. Settings → Reading shows "NOT enabled" until the service is enabled
+       in system settings, then "enabled" (green);
+    3. overlay bubble visible over a watched chat app; "Read chat" enabled
+       there, disabled + hint over a non-watched app or when the
+       accessibility service is off;
+    4. tap "Read chat" → oldest visible message read first, sentence by
+       sentence; group chats read message-by-message as displayed;
+    5. new message arriving while reading → picked up automatically while
+       the user stays in the chat;
+    6. leaving the chat app → playback stops; notification controls still
+       work (prev/next sentence, pause/resume, stop);
+    7. session list fills with messages read aloud (newest first, ≤50);
+       tapping one replays from it; × clears the session list and closes
+       the overlay until re-enabled in Settings;
+    8. hub history lists captured messages (newest first); tap → replays
+       from that message; no unread badges anywhere;
+    9. Settings: watched-app toggles persist; overlay switch without the
+       permission opens the system screen; clear history asks for
+       confirmation and wipes the DB;
+    10. theme cycle (toolbar) and Settings radio agree; speed/voice apply
+        immediately; no INTERNET permission in the installed manifest.
 - Task t3 (coder — C++ core side of the migration, spec §4.1/§5.1/§7/§8.3):
   - New `chat_screen_parser` module (headers `include/echoread/`, sources
     `src/`): `parse_chat_screen()` turns captured chat cells (sender / text /

@@ -1,13 +1,13 @@
 package com.echoread.app
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -18,23 +18,48 @@ import com.echoread.app.databinding.ItemOnboardBinding
 import android.content.res.ColorStateList
 
 /**
- * First-time visual usage guide: five illustrated pages explaining what the
- * app does, the notification-access permission, app selection, the playback
- * controls and the themes/voices.
+ * First-time visual usage guide for the accessibility-based model
+ * (spec §5.8; design/onboarding.md): five illustrated pages — welcome,
+ * accessibility permission, floating controls, watched apps, playback
+ * control/themes. Pages 2 and 3 offer the matching system permission
+ * screens; everything is optional (skip → Settings later).
  */
 class OnboardingActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityOnboardingBinding
     private lateinit var prefs: Prefs
 
-    private data class Page(val image: Int, val title: Int, val desc: Int)
+    /**
+     * One guide page. [grantLabel]/[grantAction] are set only on the two
+     * permission pages (design/onboarding.md "Buttons").
+     */
+    private data class Page(
+        val image: Int,
+        val title: Int,
+        val desc: Int,
+        val grantLabel: Int? = null,
+        val grantAction: (() -> Intent)? = null
+    )
 
     private val pages = listOf(
         Page(R.drawable.illus_welcome, R.string.onboard1_title, R.string.onboard1_desc),
-        Page(R.drawable.illus_permission, R.string.onboard2_title, R.string.onboard2_desc),
-        Page(R.drawable.illus_apps, R.string.onboard3_title, R.string.onboard3_desc),
-        Page(R.drawable.illus_controls, R.string.onboard4_title, R.string.onboard4_desc),
-        Page(R.drawable.illus_theme, R.string.onboard5_title, R.string.onboard5_desc)
+        Page(
+            R.drawable.illus_permission, R.string.onboard2_title, R.string.onboard2_desc,
+            grantLabel = R.string.grant_accessibility,
+            grantAction = { Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+        ),
+        Page(
+            R.drawable.illus_overlay, R.string.onboard3_title, R.string.onboard3_desc,
+            grantLabel = R.string.open_overlay_permission,
+            grantAction = {
+                Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+            }
+        ),
+        Page(R.drawable.illus_apps, R.string.onboard4_title, R.string.onboard4_desc),
+        Page(R.drawable.illus_controls, R.string.onboard5_title, R.string.onboard5_desc)
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,13 +111,18 @@ class OnboardingActivity : AppCompatActivity() {
             holder.b.tvTitle.setText(p.title)
             holder.b.tvDesc.setText(p.desc)
 
-            // Only the permission page shows the "Grant access" button.
-            val showGrant = position == 1
-            holder.b.btnGrant.visibility = if (showGrant) View.VISIBLE else View.GONE
-            if (showGrant) {
+            // Only the two permission pages show a grant button; the user can
+            // skip and enable either permission later in Settings.
+            val grant = p.grantLabel
+            val action = p.grantAction
+            if (grant != null && action != null) {
+                holder.b.btnGrant.visibility = View.VISIBLE
+                holder.b.btnGrant.setText(grant)
                 holder.b.btnGrant.setOnClickListener {
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    startActivity(action())
                 }
+            } else {
+                holder.b.btnGrant.visibility = View.GONE
             }
         }
     }
