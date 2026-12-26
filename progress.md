@@ -8,9 +8,10 @@ session; updated after meaningful progress.** The binding contract is
 
 - **Spec:** v1.0.0 — confirmed by the user 2026-12-24; binding contract.
 - **Code:** migrated to the accessibility-based reading model on branch
-  `dsh-17825d2a-0c72` (tasks t3 C++ core + t4 Android side); awaiting the
-  README rewrite (t9-scope) and Russian localization before merge.
-- **Migration:** checklist below; items 1–7 done in this worktree.
+  `dsh-17825d2a-0c72` (t3 C++ core, t4 Android side, t5 localization +
+  README). All spec §2.4 quality gates pass on the worktree (2026-12-26,
+  tester task t8) — ready for merge.
+- **Migration:** checklist below; items 1–9 all done.
 - **Tests:** automated native suite for the C++ core in place (395 checks,
   all passing); `run_tests.bat` runs the §2.4 quality gates.
 
@@ -25,8 +26,8 @@ session; updated after meaningful progress.** The binding contract is
 | 5 | Update Settings (watched apps gate reader; accessibility flow) | done (t4) |
 | 6 | Rewrite onboarding for accessibility-based model | done (t4) |
 | 7 | Remove `INTERNET` permission | done (t4) |
-| 8 | String extraction + Russian localization (`values-ru`) | EN done; RU pending |
-| 9 | Update README to match new model (incl. WAKE_LOCK row) | pending |
+| 8 | String extraction + Russian localization (`values-ru`) | done (t5) |
+| 9 | Update README to match new model (incl. WAKE_LOCK row) | done (t5) |
 
 ## Log
 
@@ -239,3 +240,58 @@ session; updated after meaningful progress.** The binding contract is
   - The values-ru translation and dialog_speed fix were already on disk from the
     earlier t5 attempts; this task finished the audit, README, build, and
     commits.
+
+- Task t8 (tester — spec §2.4 quality gates on the migrated worktree):
+  **ALL GATES PASSED.** Per-gate results:
+  - **Gate 1 — `run_tests.bat full`** (in this worktree, HEAD `6e9cc0f`):
+    native desktop suite **395/395 passed** (`[NATIVE] PASS`); gradle
+    `:app:lintDebug :app:assembleDebug` **BUILD SUCCESSFUL** (`[GRADLE]
+    PASS`, 1m35s); runner exit 0, "ALL SELECTED GATES PASSED".
+  - **Gate 2 — lint baseline:** baseline report (main tree, 2026-12-22,
+    pre-migration code): **0 errors / 32 warnings**; migrated report:
+    **0 errors / 32 warnings** → no new lint errors (gate met). Warning
+    composition shifted: HardcodedText 5→0 (the §8.8 string extraction
+    removed all hardcoded UI text); UnusedResources 1→6 and VectorRaster
+    5→6 (warning-level only: post-migration legacy drawables now unused —
+    `bg_circle`, `ic_inbox`, `ic_light_mode`, `ic_open_in_new`,
+    `illus_theme`, color `ic_launcher_background`; the new `illus_overlay`
+    is 320×240 like the other illustrations). Optional cleanup candidates
+    for a later pass, not gate failures.
+  - **Gate 3 — README (§8.9):** matches behavior — accessibility-based
+    reading, overlay "Read chat" + session recent list, watched apps,
+    EN+RU, first-launch flow; permissions table drops WAKE_LOCK and
+    INTERNET rows exactly as §8.9 requires; test count 395 correct;
+    project layout matches the tree.
+  - **Gate 4 — §8 checklist verified in code** (grep/inspect):
+    1. no `ChatNotificationListener` / notification-listener registration /
+       notification-access flows anywhere in `app/src`;
+    2. no unread-based flows — `unread` appears only in comments stating
+       the spec has no unread concept; `nativeReadFromFirstUnread` /
+       `nativeUnreadCount` / `unreadCount` fully gone (Kotlin + JNI + C++);
+    3. `ChatAccessibilityService` registered with
+       `BIND_ACCESSIBILITY_SERVICE` + accessibility config, gated on
+       watched apps in code (`Prefs.isWatched`), read-on-trigger only;
+    4. overlay: full transport (`ibPrevMessage/ibPrevSentence/ibPlayPause/
+       ibNextSentence/ibNextMessage/ibStop/btnSpeed`) + `btnReadChat` +
+       session recent-messages list (`recentMessages`, cap 50, cleared on
+       close) in `overlay_player.xml` / `OverlayService`;
+    5. Settings: accessibility status + `ACTION_ACCESSIBILITY_SETTINGS`
+       flow, watched-app gating, overlay permission flow;
+    6. onboarding rewritten — exactly 5 illustrated pages
+       (`OnboardingActivity.pages`), permission buttons on pages 2–3;
+    7. no `INTERNET` permission (nor WAKE_LOCK) in the manifest;
+    8. `values-ru/strings.xml` 88/88 key parity with base (no missing, no
+       extra); no hardcoded UI strings in layouts/menus;
+    9. manifest permissions are exactly the spec §6 set:
+       POST_NOTIFICATIONS, FOREGROUND_SERVICE (+ `mediaPlayback` type),
+       SYSTEM_ALERT_WINDOW; accessibility service is special access.
+  - **Gate 5 — §4.1 invariants:** C++ core (`include/echoread/`, `src/`)
+    has zero Android includes; the only `<jni.h>` user is `jni_bridge.cpp`
+    (the JNI boundary); all 20 `NativeBridge` declarations have matching
+    `Java_com_echoread_app_NativeBridge_*` exports (in sync);
+    `app/build.gradle` dependencies are identical to the pre-migration
+    baseline — no new dependencies.
+  - Manual device testing remains: the t4 10-point checklist (on-device
+    accessibility screen reading is best-effort per README "Notes & limits"
+    and needs real-device validation — flagged as a manual item, not an
+    automated-gate failure).
