@@ -219,3 +219,23 @@ session; updated after meaningful progress.** The binding contract is
   (.android-home). This resolves the t3 log note that `run_lint.bat` still
   needed the one-liner; with the coder's `run_tests.bat` treatment (b7cb7b2)
   all gradle-gate scripts are now covered.
+
+### 2026-12-26
+
+- Task t5 (localization + README; captain takeover after the coder member hit
+  three 300 s pi-ai stream-idle timeouts) — completed:
+  - String audit: no hardcoded user-facing strings remain in any layout or menu
+    (every android:text/hint resolves to @string/); values-ru/strings.xml has
+    88/88 key parity with base values/strings.xml (no missing, no extra).
+  - dialog_speed.xml: the two corrupted hardcoded speed labels replaced with
+    @string/speed_min_label / @string/speed_max_label (default value with
+    @string/speed_default_value).
+  - README.md rewritten for the accessibility-based model (spec §8.9): overlay
+    "Read chat" + session recent-messages list, watched apps, accessibility
+    permission flow, EN+RU localization; permissions table drops the WAKE_LOCK
+    row (never declared) and INTERNET (removed); native test count updated to
+    395; project layout and build commands refreshed.
+  - Build gate: build_apk.bat assembleDebug BUILD SUCCESSFUL (GRADLE_EXIT=0).
+  - The values-ru translation and dialog_speed fix were already on disk from the
+    earlier t5 attempts; this task finished the audit, README, build, and
+    commits.
