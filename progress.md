@@ -7,11 +7,10 @@ session; updated after meaningful progress.** The binding contract is
 ## Status snapshot
 
 - **Spec:** v1.0.0 — confirmed by the user 2026-12-24; binding contract.
-- **Code:** migrated to the accessibility-based reading model on branch
-  `dsh-17825d2a-0c72` (t3 C++ core, t4 Android side, t5 localization +
-  README). All spec §2.4 quality gates pass on the worktree (2026-12-26,
-  tester task t8) — ready for merge.
-- **Migration:** checklist below; items 1–9 all done.
+- **Code:** migrated to the accessibility-based reading model (spec.md
+  v1.0.0 §8) — merged into `main` (merge commit `dff579c`) and pushed to
+  origin 2026-12-26 (task t7). All spec §2.4 quality gates pass (t8 + t7
+  re-run at HEAD `5fd65e3`).- **Migration:** checklist below; items 1–9 all done.
 - **Tests:** automated native suite for the C++ core in place (395 checks,
   all passing); `run_tests.bat` runs the §2.4 quality gates.
 
@@ -314,3 +313,13 @@ session; updated after meaningful progress.** The binding contract is
     and `.avd/` (local emulator state) left untouched.
   - Next: merge `dsh-17825d2a-0c72` into `main` (--no-ff) and push to
     origin; results recorded in the follow-up entry below.
+
+- Task t7 (finalize, results): merged and pushed.
+  - Merge commit `dff579c` on `main` (--no-ff of `dsh-17825d2a-0c72` @
+    `d5675be`): 48 files, +3111/-1091 - full migration on main.
+  - Push succeeded: `main` -> origin (https://github.com/lushingeorgy/EchoRead.git),
+    `d091262..dff579c main -> main` (origin/main was at `d091262`; no
+    divergence - local main was 18 commits ahead).
+  - DSH session worktree kept (cleanup happens after the session ends);
+    main tree now carries the canonical tracked docs (spec.md, agents.md,
+    progress.md) and the migrated code.
