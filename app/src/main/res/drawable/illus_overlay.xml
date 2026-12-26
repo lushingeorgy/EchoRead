@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Onboarding 3: floating bubble over a chat window (spec §5.8 page 3;
+     drawn per design/onboarding.md — a floating playback bubble sitting
+     over the conversation, which is what the page explains). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="240dp"
+    android:viewportWidth="320" android:viewportHeight="240">
+
+    <!-- soft halo -->
+    <path android:fillColor="#1F00696D"
+        android:pathData="M60,120a100,100 0 1,0 200,0a100,100 0 1,0 -200,0z" />
+
+    <!-- chat window -->
+    <path android:fillColor="#CFE8E7"
+        android:pathData="M64,56L256,56Q272,56 272,72L272,168Q272,184 256,184L64,184Q48,184 48,168L48,72Q48,56 64,56z" />
+
+    <!-- chat lines -->
+    <path android:fillColor="#9FC9C8"
+        android:pathData="M78,88L242,88Q248,88 248,94Q248,100 242,100L78,100Q72,100 72,94Q72,88 78,88z" />
+    <path android:fillColor="#9FC9C8"
+        android:pathData="M78,116L210,116Q216,116 216,122Q216,128 210,128L78,128Q72,128 72,122Q72,116 78,116z" />
+    <path android:fillColor="#9FC9C8"
+        android:pathData="M78,144L186,144Q192,144 192,150Q192,156 186,156L78,156Q72,156 72,150Q72,144 78,144z" />
+
+    <!-- floating bubble -->
+    <path android:fillColor="#00696D"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="4"
+        android:pathData="M206,180a30,30 0 1,0 60,0a30,30 0 1,0 -60,0z" />
+
+    <!-- play glyph -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M228,168L252,180L228,192z" />
+</vector>

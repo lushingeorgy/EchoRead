@@ -8,6 +8,7 @@ add_library(echocore SHARED
         src/text_processor.cpp
         src/sentence_splitter.cpp
         src/player_controller.cpp
+        src/chat_screen_parser.cpp
         jni_bridge.cpp)
 
 target_include_directories(echocore PRIVATE include)

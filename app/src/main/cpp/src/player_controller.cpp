@@ -46,11 +46,6 @@ size_t PlayerController::queued_count() const {
     return queue_.size();
 }
 
-size_t PlayerController::unread_count() const {
-    std::lock_guard<std::mutex> lk(mu_);
-    return queue_.unread_count();
-}
-
 // --- playback commands -----------------------------------------------------
 
 bool PlayerController::play_message(long long id) {
@@ -71,13 +66,6 @@ bool PlayerController::play_message(long long id) {
 bool PlayerController::read_from(long long id, const std::string& app) {
     std::lock_guard<std::mutex> lk(mu_);
     auto ids = queue_.ids_from(id, app);
-    if (ids.empty()) return false;
-    return start_playlist(std::move(ids));
-}
-
-bool PlayerController::read_from_first_unread() {
-    std::lock_guard<std::mutex> lk(mu_);
-    auto ids = queue_.unread_ids();
     if (ids.empty()) return false;
     return start_playlist(std::move(ids));
 }
@@ -332,7 +320,6 @@ std::string PlayerController::state_json() const {
        << ",\"size\":" << playlist_.size()
        << ",\"speed\":" << speed_
        << ",\"voice\":\"" << escape_json(voice_) << "\""
-       << ",\"unreadCount\":" << queue_.unread_count()
        << ",\"queuedCount\":" << queue_.size()
        << "}";
     return os.str();

@@ -24,11 +24,10 @@ public:
     size_t size() const;
     bool empty() const;
 
+    // Records that a message has been read (spec §5.3: fully read aloud).
+    // This is local-history bookkeeping only — there is no unread concept
+    // (spec §7); nothing filters playback by the read flag.
     bool mark_read(long long id);
-    // Marks this message and every message after it as read.
-    // Returns how many messages were marked.
-    size_t mark_read_from(long long id);
-    size_t unread_count() const;
 
     // All messages in insertion order.
     std::vector<Message> snapshot() const;
@@ -37,8 +36,6 @@ public:
     // ids from the given message to the end; if app is non-empty only
     // messages of that app are included.
     std::vector<long long> ids_from(long long id, const std::string& app = "") const;
-    // ids of all unread messages, oldest first.
-    std::vector<long long> unread_ids() const;
 
     void clear();
 

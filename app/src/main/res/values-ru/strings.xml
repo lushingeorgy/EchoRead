@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian localization (spec §5.9: second language, follows the system
+     setting; no in-app switcher). Copy per design/copy.md; keys outside the
+     design list are translated 1:1 from the English base. -->
+<resources>
+    <string name="app_name">EchoRead</string>
+
+    <!-- notification / service -->
+    <string name="channel_playback">Воспроизведение</string>
+    <string name="channel_playback_desc">Статус и управление воспроизведением</string>
+    <string name="notif_reading">Чтение сообщений вслух</string>
+    <string name="notif_paused">Пауза</string>
+    <string name="notif_sentence_of">Предложение %1$d из %2$d</string>
+    <string name="message_unavailable">Сообщение больше недоступно</string>
+    <string name="tts_unavailable">Текст в речь недоступен. Установите или включите голосовой движок в настройках системы.</string>
+
+    <!-- transport actions (overlay, player card, notification) -->
+    <string name="action_play">Воспроизвести</string>
+    <string name="action_pause">Пауза</string>
+    <string name="action_resume">Продолжить</string>
+    <string name="action_stop">Остановить</string>
+    <string name="action_prev_sentence">Предыдущее предложение</string>
+    <string name="action_next_sentence">Следующее предложение</string>
+    <string name="action_prev_message">Предыдущее сообщение</string>
+    <string name="action_next_message">Следующее сообщение</string>
+    <string name="action_read_from_here">Читать с этого сообщения</string>
+
+    <!-- speed and voice -->
+    <string name="speed_title">Скорость чтения</string>
+    <string name="speed_format">%.1f×</string>
+    <string name="speed_min_label">0.5×</string>
+    <string name="speed_max_label">2.0×</string>
+    <string name="speed_default_value">1.0×</string>
+    <string name="action_apply">Применить</string>
+    <string name="settings_voice">Голос</string>
+    <string name="voice_default">Голос по умолчанию</string>
+    <string name="voice_none">Голоса не найдены. Установите голосовой движок в настройках системы.</string>
+
+    <!-- main hub -->
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_theme">Тема</string>
+    <string name="player_idle">Ничего не воспроизводится</string>
+    <string name="player_progress">Предложение %1$d из %2$d  ·  Сообщение %3$d из %4$d</string>
+    <string name="empty_hint">Сообщений пока нет.\nОткройте чат в отслеживаемом приложении и нажмите «Прочитать чат» на плавающей панели.</string>
+    <string name="message_sender_line">%1$s · %2$s</string>
+    <string name="theme_toast_system">Тема: как в системе</string>
+    <string name="theme_toast_light">Тема: светлая</string>
+    <string name="theme_toast_dark">Тема: тёмная</string>
+
+    <!-- floating overlay -->
+    <string name="overlay_bubble_desc">Управление воспроизведением EchoRead</string>
+    <string name="overlay_close">Закрыть панель</string>
+    <string name="overlay_closed">Панель закрыта. Включите её снова в настройках, в разделе «Плавающая панель».</string>
+    <string name="overlay_collapse">Свернуть панель</string>
+    <string name="overlay_expand">Развернуть панель</string>
+    <string name="overlay_idle">Ничего не воспроизводится</string>
+    <string name="overlay_reading">Чтение…</string>
+    <string name="overlay_paused">Пауза</string>
+    <string name="overlay_read_chat">Прочитать чат</string>
+    <string name="overlay_read_chat_hint">Откройте чат в отслеживаемом приложении, чтобы прочитать его</string>
+    <string name="overlay_recent">История сессии</string>
+    <string name="overlay_no_messages">В этой сессии пока нет прочитанных сообщений</string>
+    <string name="overlay_speed_default">1.0×</string>
+
+    <!-- settings -->
+    <string name="section_reading">Чтение</string>
+    <string name="acc_status_on">Сервис специальных возможностей: включён</string>
+    <string name="acc_status_off">Сервис специальных возможностей: не включён. Нажмите кнопку ниже, чтобы открыть настройки системы.</string>
+    <string name="acc_desc">Сервис специальных возможностей позволяет EchoRead читать чат, открытый на экране. Он читает только отслеживаемые приложения и только когда вы нажимаете «Прочитать чат».</string>
+    <string name="open_accessibility">Открыть специальные возможности</string>
+    <string name="section_apps">Отслеживаемые приложения</string>
+    <string name="settings_apps_desc">Отметьте приложения, которые EchoRead читает</string>
+    <string name="apps_group_recommended">Рекомендуемые</string>
+    <string name="apps_group_other">Другие установленные приложения</string>
+    <string name="app_not_installed_format">%1$s · не установлено</string>
+    <string name="section_overlay">Плавающая панель</string>
+    <string name="settings_overlay_desc">Плавающая панель управления поверх других приложений</string>
+    <string name="overlay_perm_enabled">Поверх других приложений: разрешено</string>
+    <string name="overlay_perm_disabled">Поверх других приложений: не разрешено. Нажмите кнопку, чтобы дать разрешение.</string>
+    <string name="open_overlay_permission">Разрешить показ поверх других приложений</string>
+    <string name="section_playback">Голос и скорость</string>
+    <string name="settings_speed">Скорость чтения</string>
+    <string name="section_appearance">Оформление</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлая</string>
+    <string name="theme_dark">Тёмная</string>
+    <string name="section_data">Данные</string>
+    <string name="clear_history">Очистить историю сообщений</string>
+    <string name="clear_history_title">Очистить историю сообщений?</string>
+    <string name="clear_history_body">EchoRead удалит все сохранённые сообщения. Это действие нельзя отменить.</string>
+    <string name="clear_history_done">История очищена</string>
+
+    <!-- onboarding -->
+    <string name="onboard1_title">Ваши чаты вслух</string>
+    <string name="onboard1_desc">EchoRead читает вслух чат, открытый на экране, голосами устройства. Приложение не отправляет и не изменяет сообщения и не читает уведомления. Ничего не покидает телефон.</string>
+    <string name="onboard2_title">Специальные возможности</string>
+    <string name="onboard2_desc">EchoRead использует сервис специальных возможностей, чтобы читать переписку, открытую в приложении чата. Он читает только отслеживаемые приложения и только когда вы нажимаете «Прочитать чат». Отключить его можно в любой момент в настройках системы.</string>
+    <string name="onboard3_title">Плавающая панель</string>
+    <string name="onboard3_desc">Небольшой значок появляется поверх приложений чатов. Нажмите его, чтобы читать чат, ставить на паузу, перематывать и менять скорость. Отключить его можно в любой момент в настройках.</string>
+    <string name="onboard4_title">Выберите приложения чатов</string>
+    <string name="onboard4_desc">EchoRead читает только те приложения, которые вы разрешите. WhatsApp, Telegram, Signal, IMO и другие крупные мессенджеры включены по умолчанию. Рекомендуемые приложения закреплены сверху, остальные игнорируются.</string>
+    <string name="onboard5_title">Полное управление воспроизведением</string>
+    <string name="onboard5_desc">Ставьте на паузу, перематывайте предложение или сообщение, меняйте голос и скорость, переключайтесь между светлой и тёмной темами. Воспроизведение продолжается из уведомления.</string>
+    <string name="grant_accessibility">Открыть специальные возможности</string>
+    <string name="onboard_next">Далее</string>
+    <string name="onboard_finish">Начать</string>
+    <string name="onboard_skip">Пропустить</string>
+</resources>

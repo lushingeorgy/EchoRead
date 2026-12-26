@@ -3,7 +3,8 @@
   Floating overlay drawn on top of other apps (TYPE_APPLICATION_OVERLAY).
   Two mutually exclusive surfaces inside one window:
     • bubble — collapsed 56dp chat-head style control
-    • panel  — expanded playback card
+    • panel  — expanded card: now-playing, the "Read chat" trigger (§5.1),
+               the session recent-messages list, transport, stop + speed
   Colours come from the overlay_* palette (light/night) applied through a
   configuration context in OverlayService. Icon tints are applied in code
   (the service inflates with the plain LayoutInflater, so AppCompat view
@@ -101,6 +102,53 @@
             android:textColor="@color/overlay_on_surface_variant"
             android:textSize="11sp" />
 
+        <!-- Read chat: the primary trigger of the whole app (§5.1). Reading
+             only ever starts here — never automatically. Disabled with a
+             hint while no watched chat is in the foreground. -->
+        <TextView
+            android:id="@+id/btnReadChat"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_overlay_chip_primary"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="12dp"
+            android:paddingTop="8dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="8dp"
+            android:singleLine="true"
+            android:text="@string/overlay_read_chat"
+            android:textColor="@color/md_on_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- session history: messages read aloud during the current overlay
+             session, newest first; tap one to replay from it -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/overlay_recent"
+            android:textColor="@color/overlay_on_surface_variant"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="160dp"
+            android:layout_marginTop="2dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/recentMessages"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+
         <!-- transport row -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -155,7 +203,7 @@
                 android:src="@drawable/ic_skip_next" />
         </LinearLayout>
 
-        <!-- secondary row: stop · speed · read unread · open app -->
+        <!-- secondary row: stop · speed -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -188,35 +236,10 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/btnReadUnread"
+            <Space
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_overlay_chip_primary"
-                android:clickable="true"
-                android:ellipsize="end"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="8dp"
-                android:singleLine="true"
-                android:text="@string/overlay_read_unread"
-                android:textColor="@color/md_on_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <ImageButton
-                android:id="@+id/ibOpenApp"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginStart="6dp"
-                android:background="?android:attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/overlay_open_app"
-                android:src="@drawable/ic_open_in_new" />
+                android:layout_height="1dp"
+                android:layout_weight="1" />
         </LinearLayout>
     </LinearLayout>
 

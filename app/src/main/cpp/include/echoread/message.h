@@ -10,7 +10,8 @@ struct Message {
     std::string appName;       // human readable name, e.g. "WhatsApp"
     std::string sender;        // contact / group name
     std::string text;          // raw message body
-    bool read = false;         // has been read out loud / opened
+    bool read = false;         // recorded read in local history (fully read
+                               // aloud); local bookkeeping only (spec §5.3, §7)
     long long timestamp = 0;   // unix seconds
 };
 

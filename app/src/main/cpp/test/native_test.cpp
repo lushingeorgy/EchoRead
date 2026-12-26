@@ -7,13 +7,14 @@
 //   spec §5.3  sentence splitting ....... test_split_*
 //   spec §5.3  TTS text cleaning ........ test_clean_*
 //   spec §4.1  message queue ............ test_queue_*
+//   spec §4.1/§5.1 chat screen parsing .. test_parse_*
 //   spec §5.3  player state machine ..... test_player_*
 //   spec §5.5  speed range 0.5x..2.0x ... test_player_settings
 //
 // Run it with:  run_tests.bat          (repo root; native suite only)
 //               run_tests.bat full     (+ gradle lint/assembleDebug gates)
 //
-// Compile manually with the four src/*.cpp files (NOT jni_bridge.cpp).
+// Compile manually with the five src/*.cpp files (NOT jni_bridge.cpp).
 // Non-ASCII test data is written as \xNN escapes so the file stays pure
 // ASCII and compiles identically under any host code page.
 #include <cstdio>
@@ -23,6 +24,7 @@
 #include <vector>
 
 #include "echoread/message.h"
+#include "echoread/chat_screen_parser.h"
 #include "echoread/message_queue.h"
 #include "echoread/player_controller.h"
 #include "echoread/sentence_splitter.h"
@@ -511,29 +513,156 @@ static void test_queue_upsert_and_ids() {
 
 static void test_queue_read_tracking() {
     printf("test_queue_read_tracking\n");
+    // spec §7: there is no unread concept. The read flag is local-history
+    // bookkeeping only (spec §5.3: a message is marked read when fully read
+    // aloud); nothing filters playback by it.
     MessageQueue q;
     long long a = q.add(msg("wa", "A."));
     long long b = q.add(msg("wa", "B.", true));  // already read
-    long long c = q.add(msg("tg", "C."));
-
-    CHECK_EQ(q.unread_count(), (size_t)2);
-    auto unread = q.unread_ids();
-    CHECK_EQ(unread.size(), (size_t)2);
-    CHECK_EQ(unread[0], a);
-    CHECK_EQ(unread[1], c);
+    long long d = q.add(msg("tg", "D."));
 
     CHECK(!q.mark_read(999));  // unknown id
-
-    // mark_read_from counts only the messages that were still unread:
-    // a and c (b was already read).
-    CHECK_EQ(q.mark_read_from(a), (size_t)2);
+    CHECK(q.mark_read(a));
     CHECK(q.get(a).value().read);
-    CHECK_EQ(q.unread_count(), (size_t)0);
-    CHECK(q.unread_ids().empty());
+    // Re-marking an already-read message is idempotent.
+    CHECK(q.mark_read(a));
+    CHECK(q.get(a).value().read);
+    CHECK(q.get(b).value().read);
+    CHECK(!q.get(d).value().read);
+}
 
-    // Re-marking counts zero (nothing left to mark).
-    CHECK_EQ(q.mark_read_from(a), (size_t)0);
-    CHECK_EQ(q.mark_read_from(999), (size_t)0);
+// ---------------------------------------------------------------------------
+// spec §4.1 / §5.1 — chat screen parsing (parse_chat_screen)
+// The accessibility layer hands the core the cells captured from a chat
+// screen; the core turns them into ordered messages, oldest visible first,
+// ready for the player queue.
+// ---------------------------------------------------------------------------
+static void test_parse_oldest_first() {
+    printf("test_parse_oldest_first\n");
+    // Cells arrive top-to-bottom; output preserves that order and stamps
+    // the app identity on every message.
+    std::vector<ChatCell> screen = {
+        {"Alice", "Good morning!", "08:00", 1700000100},
+        {"Bob", "Morning!", "08:01", 1700000160},
+        {"Alice", "See you at 5.", "08:02", 1700000220},
+    };
+    auto out = parse_chat_screen(screen, "com.whatsapp", "WhatsApp");
+    CHECK_EQ(out.size(), (size_t)3);
+    CHECK_EQ(out[0].text, std::string("Good morning!"));
+    CHECK_EQ(out[0].sender, std::string("Alice"));
+    CHECK_EQ(out[0].appName, std::string("WhatsApp"));
+    CHECK_EQ(out[0].app, std::string("com.whatsapp"));
+    CHECK_EQ(out[0].timestamp, (long long)1700000100);
+    CHECK_EQ(out[1].text, std::string("Morning!"));
+    CHECK_EQ(out[2].text, std::string("See you at 5."));
+    // Player-queue readiness: no id assigned yet, never pre-marked read.
+    for (const auto& m : out) {
+        CHECK_EQ(m.id, (long long)0);
+        CHECK(!m.read);
+    }
+    // Empty screen yields no messages.
+    CHECK(parse_chat_screen({}, "com.telegram", "Telegram").empty());
+}
+
+static void test_parse_drops_non_messages() {
+    printf("test_parse_drops_non_messages\n");
+    // Empty bubbles, whitespace-only cells and empty-sender placeholders are
+    // not messages (date separators / layout rows).
+    std::vector<ChatCell> screen = {
+        {"", "", "", 0},
+        {"", "   ", "", 0},
+        {"Alice", "Real message.", "09:00", 0},
+        {"", "\t \n ", "", 0},
+        {"", "Also real.", "09:01", 0},  // no sender shown: still a message
+    };
+    auto out = parse_chat_screen(screen, "org.tm signal", "Signal");
+    CHECK_EQ(out.size(), (size_t)2);
+    CHECK_EQ(out[0].text, std::string("Real message."));
+    CHECK_EQ(out[1].text, std::string("Also real."));
+    CHECK_EQ(out[1].sender, std::string(""));
+}
+
+static void test_parse_text_normalization() {
+    printf("test_parse_text_normalization\n");
+    {
+        // CRLF/CR become LF; trailing spaces before newlines are dropped.
+        std::vector<ChatCell> screen = {
+            {"Alice", "line one\r\nline two\rline three  \r\n", "", 0},
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)1);
+        CHECK_EQ(out[0].text, std::string("line one\nline two\nline three"));
+    }
+    {
+        // Space/tab runs collapse to a single space; surrounding whitespace
+        // and indentation after newlines are trimmed.
+        std::vector<ChatCell> screen = {
+            {"  Bob  ", "  hello \t\t world  ", " 10:00 ", 0},
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)1);
+        CHECK_EQ(out[0].sender, std::string("Bob"));
+        CHECK_EQ(out[0].text, std::string("hello world"));
+    }
+    {
+        // Newlines inside a message survive (the sentence splitter owns them).
+        std::vector<ChatCell> screen = {
+            {"Alice", "first line\n\t indented continuation\n\nblank line above", "", 0},
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)1);
+        CHECK_EQ(out[0].text, std::string("first line\nindented continuation\n\nblank line above"));
+    }
+    {
+        // Emoji and unicode text pass through untouched (cleaning happens
+        // later, in the TTS pipeline).
+        const char* wave = "\xf0\x9f\x91\x8b";  // U+1F44B
+        std::vector<ChatCell> screen = {
+            {"Alice", std::string("Hi ") + wave, "", 0},
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)1);
+        CHECK_EQ(out[0].text, std::string("Hi ") + wave);
+    }
+}
+
+static void test_parse_dedupes_overlapping_captures() {
+    printf("test_parse_dedupes_overlapping_captures\n");
+    {
+        // The same cell captured twice in a row (scroll overlap) collapses
+        // to one message.
+        std::vector<ChatCell> screen = {
+            {"Alice", "Hey!", "10:00", 0},
+            {"Alice", "Hey!", "10:00", 0},
+            {"Alice", "  Hey! ", "10:00", 0},  // normalization-equal duplicate
+            {"Bob", "Hey!", "10:00", 0},       // different sender: kept
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)2);
+        CHECK_EQ(out[0].sender, std::string("Alice"));
+        CHECK_EQ(out[1].sender, std::string("Bob"));
+    }
+    {
+        // A repeated cell that is NOT adjacent is a genuine new message.
+        std::vector<ChatCell> screen = {
+            {"Alice", "Same text", "10:00", 0},
+            {"Bob", "Different", "10:01", 0},
+            {"Alice", "Same text", "10:02", 0},
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)3);
+        CHECK_EQ(out[2].text, std::string("Same text"));
+    }
+    {
+        // A different timestamp label means the captures are not identical,
+        // so both cells are kept.
+        std::vector<ChatCell> screen = {
+            {"Alice", "Hello", "10:00", 0},
+            {"Alice", "Hello", "", 0},  // label appeared: not a duplicate
+        };
+        auto out = parse_chat_screen(screen, "wa", "WA");
+        CHECK_EQ(out.size(), (size_t)2);
+    }
 }
 
 static void test_queue_playlist_builders() {
@@ -604,21 +733,30 @@ static void test_player_single_message() {
     CHECK(q.get(id).value().read);
 }
 
-static void test_player_unread_flow() {
-    printf("test_player_unread_flow\n");
+static void test_player_read_screen_flow() {
+    printf("test_player_read_screen_flow\n");
+    // spec §5.1 core flow: parse a captured chat screen, enqueue the parsed
+    // messages oldest-first, and read them with read_from(). Read state of
+    // individual messages never filters the playlist (§7: no unread concept).
     MessageQueue q;
     PlayerController c(q);
-    c.enqueue(msg("wa", "Read one.", true));   // already read
-    long long u1 = c.enqueue(msg("wa", "Unread A. Second part."));
-    long long u2 = c.enqueue(msg("tg", "Unread B!"));
-
-    CHECK(c.read_from_first_unread());
+    std::vector<ChatCell> screen = {
+        {"Alice", "Hello there. General kenobi!", "12:00", 1700000001},
+        {"Bob", "All right.", "12:01", 1700000002},
+        {"", "", "", 0},  // empty cell: dropped by the parser
+    };
+    auto msgs = parse_chat_screen(screen, "com.whatsapp", "WhatsApp");
+    CHECK_EQ(msgs.size(), (size_t)2);
+    CHECK_EQ(c.enqueue(msgs[0]), (long long)1);
+    CHECK_EQ(c.enqueue(msgs[1]), (long long)2);
+    CHECK(c.read_from(1));
     CHECK_EQ(c.playlist_size(), 2);
-
     int speaks = run_until_done(c);
-    CHECK_EQ(speaks, 3);  // 2 sentences in u1 + 1 in u2
+    CHECK_EQ(speaks, 3);  // 2 sentences + 1 sentence
     CHECK(c.state() == PlayerState::Idle);
-    CHECK_EQ(c.unread_count(), (size_t)0);
+    // Both messages were fully read aloud -> read-marked in local history.
+    CHECK(q.get(1).value().read);
+    CHECK(q.get(2).value().read);
     PlayEvent ev;
     CHECK(!c.take_event(ev));  // queue drained
 }
@@ -808,7 +946,6 @@ static void test_player_empty_and_missing() {
     // Unknown ids are rejected everywhere.
     CHECK(!c.play_message(999));
     CHECK(!c.read_from(999));
-    CHECK(!c.read_from_first_unread());  // empty queue
 
     // An empty message alone produces Done without speaking.
     long long empty = c.enqueue(msg("wa", ""));
@@ -834,12 +971,6 @@ static void test_player_empty_and_missing() {
     PlayerController c2(q2);
     long long only_wa = c2.enqueue(msg("wa", "Hi."));
     CHECK(!c2.read_from(only_wa, "tg"));
-
-    // read_from_first_unread fails when everything is already read.
-    MessageQueue q3;
-    PlayerController c3(q3);
-    c3.enqueue(msg("wa", "Hi.", true));
-    CHECK(!c3.read_from_first_unread());
 }
 
 static void test_player_read_log() {
@@ -880,7 +1011,6 @@ static void test_player_mark_read_now() {
     auto log = c.take_read_log();
     CHECK_EQ(log.size(), (size_t)1);
     CHECK_EQ(log[0], id);
-    CHECK(!c.read_from_first_unread());  // nothing unread left
     CHECK(!c.mark_read_now(99999));      // unknown id
 
     // Documented behavior: re-marking an already-read message succeeds and
@@ -896,8 +1026,6 @@ static void test_player_state_json() {
     long long id = c.enqueue(msg("wa", "Hello. World."));
     c.enqueue(msg("wa", "Second."));
     c.play_message(id);
-    // Neither message is marked read yet (mark-read happens when a message
-    // is fully spoken), so both count as unread while playing.
 
     std::string j = c.state_json();
     CHECK(j.find("\"state\":\"playing\"") != std::string::npos);
@@ -908,8 +1036,9 @@ static void test_player_state_json() {
     CHECK(j.find("\"size\":1") != std::string::npos);
     CHECK(j.find("\"speed\":1") != std::string::npos);
     CHECK(j.find("\"voice\":\"\"") != std::string::npos);
-    CHECK(j.find("\"unreadCount\":2") != std::string::npos);
     CHECK(j.find("\"queuedCount\":2") != std::string::npos);
+    // spec §7: the state snapshot carries no unread concept at all.
+    CHECK(j.find("nread") == std::string::npos);
 
     // Idle state reports sentinels (-1) and empty playlist.
     PlayEvent ev;
@@ -962,8 +1091,10 @@ static void test_player_event_single_slot() {
 static void test_player_enqueue_during_playback() {
     printf("test_player_enqueue_during_playback\n");
     // Messages that arrive while a playlist is playing join the queue but do
-    // not extend the running playlist; they are picked up by the next
-    // read_from_first_unread (spec §5.1 "continues reading new messages").
+    // not extend the running playlist. The reader picks them up when it
+    // reads from them explicitly (spec §5.1 "continues reading new messages
+    // as they arrive": the accessibility layer enqueues what it sees and
+    // starts playback from the new message).
     MessageQueue q;
     PlayerController c(q);
     long long i1 = c.enqueue(msg("wa", "One. Two."));
@@ -974,9 +1105,8 @@ static void test_player_enqueue_during_playback() {
     CHECK_EQ(speaks, 2);  // only the original playlist was read
     CHECK(c.state() == PlayerState::Idle);
     CHECK_EQ(c.queued_count(), (size_t)2);
-    CHECK_EQ(c.unread_count(), (size_t)1);
 
-    CHECK(c.read_from_first_unread());
+    CHECK(c.read_from(i2));
     PlayEvent ev;
     drain(ev, c);
     CHECK_EQ(ev.message_id, i2);
@@ -994,12 +1124,12 @@ static void test_player_clear_queue() {
     CHECK_EQ(c.queued_count(), (size_t)0);
     CHECK(c.state() == PlayerState::Idle);
     // Reading from a cleared queue fails.
-    CHECK(!c.read_from_first_unread());
+    CHECK(!c.read_from(1));
 }
 
 static void test_player_concurrency_smoke() {
     printf("test_player_concurrency_smoke\n");
-    // Two producers, a state reader and an unread counter hammer the
+    // Two producers, a state reader and a queued-count reader hammer the
     // controller at once; only aggregate counts are asserted (the suite must
     // be deterministic, so no playback races are involved).
     MessageQueue q;
@@ -1013,15 +1143,14 @@ static void test_player_concurrency_smoke() {
     std::thread state_reader([&]() {
         for (int i = 0; i < 500; i++) (void)c.state_json();
     });
-    std::thread unread_reader([&]() {
-        for (int i = 0; i < 500; i++) (void)c.unread_count();
+    std::thread count_reader([&]() {
+        for (int i = 0; i < 500; i++) (void)c.queued_count();
     });
     producer1.join();
     producer2.join();
     state_reader.join();
-    unread_reader.join();
+    count_reader.join();
     CHECK_EQ(c.queued_count(), (size_t)1000);
-    CHECK_EQ(c.unread_count(), (size_t)1000);
 }
 
 int main() {
@@ -1049,9 +1178,14 @@ int main() {
     test_queue_read_tracking();
     test_queue_playlist_builders();
     test_queue_clear();
+    // spec §4.1 / §5.1 — chat screen parsing
+    test_parse_oldest_first();
+    test_parse_drops_non_messages();
+    test_parse_text_normalization();
+    test_parse_dedupes_overlapping_captures();
     // spec §5.3 — player state machine
     test_player_single_message();
-    test_player_unread_flow();
+    test_player_read_screen_flow();
     test_player_pause_resume_stop();
     test_player_skip_sentence();
     test_player_skip_sentence_while_paused();

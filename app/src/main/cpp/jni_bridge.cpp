@@ -5,6 +5,7 @@
 #include <string>
 
 #include "echoread/message.h"
+#include "echoread/chat_screen_parser.h"
 #include "echoread/message_queue.h"
 #include "echoread/player_controller.h"
 
@@ -160,13 +161,6 @@ Java_com_echoread_app_NativeBridge_nativeReadFrom(JNIEnv* env, jobject, jlong ha
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_echoread_app_NativeBridge_nativeReadFromFirstUnread(JNIEnv* env, jobject,
-                                                             jlong handle) {
-    auto* c = ctrl(env, handle);
-    return c ? (c->read_from_first_unread() ? JNI_TRUE : JNI_FALSE) : JNI_FALSE;
-}
-
-JNIEXPORT jboolean JNICALL
 Java_com_echoread_app_NativeBridge_nativePause(JNIEnv* env, jobject, jlong handle) {
     auto* c = ctrl(env, handle);
     return c ? (c->pause() ? JNI_TRUE : JNI_FALSE) : JNI_FALSE;
@@ -264,15 +258,55 @@ Java_com_echoread_app_NativeBridge_nativeStateJson(JNIEnv* env, jobject, jlong h
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_echoread_app_NativeBridge_nativeUnreadCount(JNIEnv* env, jobject, jlong handle) {
-    auto* c = ctrl(env, handle);
-    return c ? static_cast<jlong>(c->unread_count()) : 0;
-}
-
-JNIEXPORT jlong JNICALL
 Java_com_echoread_app_NativeBridge_nativeQueuedCount(JNIEnv* env, jobject, jlong handle) {
     auto* c = ctrl(env, handle);
     return c ? static_cast<jlong>(c->queued_count()) : 0;
+}
+
+// spec §4.1 / §5.1: parse a captured chat screen into ordered messages
+// (oldest visible first). senders / texts / timestampLabels are parallel
+// string arrays, one entry per captured cell; entries (and whole arrays)
+// may be null. Stateless: no player handle, timestamps stay 0 (the Kotlin
+// layer stamps capture time into local history when it enqueues).
+// Returns a JSON array [{"sender":..,"text":..,"timestamp":..}] for the
+// player queue, or null when the screen holds no readable messages.
+JNIEXPORT jstring JNICALL
+Java_com_echoread_app_NativeBridge_nativeParseChatScreen(JNIEnv* env, jobject,
+                                                         jstring app, jstring appName,
+                                                         jobjectArray senders,
+                                                         jobjectArray texts,
+                                                         jobjectArray timestampLabels) {
+    auto cell_string = [&](jobjectArray arr, jsize i) -> std::string {
+        if (!arr || i >= env->GetArrayLength(arr)) return "";
+        auto o = env->GetObjectArrayElement(arr, i);
+        if (!o) return "";
+        std::string s = j2s(env, static_cast<jstring>(o));
+        env->DeleteLocalRef(o);
+        return s;
+    };
+
+    const jsize n = texts ? env->GetArrayLength(texts) : 0;
+    std::vector<echoread::ChatCell> cells;
+    cells.reserve(static_cast<size_t>(n));
+    for (jsize i = 0; i < n; i++) {
+        echoread::ChatCell cell;
+        cell.sender = cell_string(senders, i);
+        cell.text = cell_string(texts, i);
+        cell.timestamp_label = cell_string(timestampLabels, i);
+        cells.push_back(std::move(cell));
+    }
+
+    auto msgs = echoread::parse_chat_screen(cells, j2s(env, app), j2s(env, appName));
+    if (msgs.empty()) return nullptr;
+    std::string out = "[";
+    for (size_t i = 0; i < msgs.size(); i++) {
+        if (i) out += ",";
+        out += "{\"sender\":\"" + json_escape(msgs[i].sender)
+             + "\",\"text\":\"" + json_escape(msgs[i].text)
+             + "\",\"timestamp\":" + std::to_string(msgs[i].timestamp) + "}";
+    }
+    out += "]";
+    return env->NewStringUTF(out.c_str());
 }
 
 } // extern "C"

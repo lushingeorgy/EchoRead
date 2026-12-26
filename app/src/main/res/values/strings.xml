@@ -6,100 +6,100 @@
     <string name="channel_playback">Playback</string>
     <string name="channel_playback_desc">Ongoing playback status and controls</string>
     <string name="notif_reading">Reading messages aloud</string>
-    <string name="notif_listening">EchoRead is listening</string>
+    <string name="notif_paused">Paused</string>
     <string name="notif_sentence_of">Sentence %1$d of %2$d</string>
-    <plurals name="unread_count">
-        <item quantity="one">%d unread message</item>
-        <item quantity="other">%d unread messages</item>
-    </plurals>
+    <string name="message_unavailable">Message no longer available</string>
+    <string name="tts_unavailable">Text-to-speech is unavailable. Install or enable a voice engine in system settings.</string>
+
+    <!-- transport actions (overlay, player card, notification) -->
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_stop">Stop</string>
     <string name="action_prev_sentence">Previous sentence</string>
     <string name="action_next_sentence">Next sentence</string>
     <string name="action_prev_message">Previous message</string>
     <string name="action_next_message">Next message</string>
-    <string name="action_pause">Pause</string>
-    <string name="action_resume">Resume</string>
-    <string name="action_play">Play</string>
-    <string name="action_stop">Stop</string>
-    <string name="no_unread_messages">No unread messages</string>
-    <string name="message_unavailable">Message no longer available</string>
-    <string name="tts_unavailable">Text-to-speech is unavailable. Install or enable a voice engine in system settings.</string>
+    <string name="action_read_from_here">Read from this message</string>
 
-    <!-- main screen -->
-    <string name="read_first_unread">Read from first unread</string>
-    <string name="read_first_unread_with_count">Read from first unread (%1$d)</string>
-    <string name="empty_hint">No messages yet.\nWhen someone writes to you in a watched chat app, the message will appear here.</string>
-    <string name="message_sender_line">%1$s · %2$s</string>
-    <string name="action_read_this">Read this message</string>
-    <string name="action_read_from_here">Read all from here</string>
-    <string name="action_mark_read">Mark as read</string>
+    <!-- speed and voice -->
+    <string name="speed_title">Reading speed</string>
+    <string name="speed_format">%.1f×</string>
+    <string name="speed_min_label">0.5×</string>
+    <string name="speed_max_label">2.0×</string>
+    <string name="speed_default_value">1.0×</string>
+    <string name="action_apply">Apply</string>
+    <string name="settings_voice">Voice</string>
+    <string name="voice_default">Default voice</string>
+    <string name="voice_none">No TTS voices found. Install a voice engine in system settings.</string>
+
+    <!-- main hub -->
+    <string name="menu_settings">Settings</string>
+    <string name="menu_theme">Theme</string>
     <string name="player_idle">Nothing playing</string>
     <string name="player_progress">Sentence %1$d of %2$d  ·  Message %3$d of %4$d</string>
-    <string name="speed_format">%.1f×</string>
-    <string name="speed_title">Reading speed</string>
-    <string name="action_apply">Apply</string>
-    <string name="voice_default">Default voice</string>
-    <string name="menu_theme">Theme</string>
-    <string name="menu_settings">Settings</string>
-
-    <!-- onboarding -->
-    <string name="onboard1_title">Your chats, read aloud</string>
-    <string name="onboard1_desc">EchoRead is a companion app: it listens to notifications from your chat apps and reads messages out loud with an on-device voice. Nothing leaves your phone.</string>
-    <string name="onboard2_title">Allow notification access</string>
-    <string name="onboard2_desc">EchoRead needs permission to see chat notifications — that is how it knows a message arrived. It never modifies your chats; it only reads what the system already shows you.</string>
-    <string name="onboard3_title">Choose your chat apps</string>
-    <string name="onboard3_desc">By default EchoRead listens to WhatsApp, Telegram, Signal, IMO and other major chat apps. In Settings you can pick exactly which apps to watch — recommended messengers are pinned to the top, everything else is ignored.</string>
-    <string name="onboard4_title">Full playback control</string>
-    <string name="onboard4_desc">Read a single message, or everything from a chosen message onward. Pause, skip a sentence or a whole message forward and back, change voice and speed — from the app or the notification. Playback keeps running in the background.</string>
-    <string name="onboard5_title">Make it yours</string>
-    <string name="onboard5_desc">Switch between dark and light themes, pick a voice, set your reading speed, and turn on auto-play to have new messages read the moment they arrive.</string>
-    <string name="grant_access">Grant notification access</string>
-    <string name="onboard_next">Next</string>
-    <string name="onboard_finish">Get started</string>
-    <string name="onboard_skip">Skip</string>
-
-    <!-- settings -->
-    <string name="section_appearance">Appearance</string>
-    <string name="theme_system">Follow system</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
-    <string name="section_playback">Playback</string>
-    <string name="settings_speed">Reading speed</string>
-    <string name="settings_voice">Voice</string>
-    <string name="voice_none">No TTS voices found — install a voice engine in system settings.</string>
-    <string name="settings_autoplay">Auto-play new messages</string>
-    <string name="settings_autoplay_desc">Start reading as soon as a new message arrives</string>
-    <string name="settings_overlay">Overlay controls</string>
-    <string name="settings_overlay_desc">Floating playback bubble inside other apps</string>
-    <string name="overlay_perm_enabled">Display over other apps: allowed</string>
-    <string name="overlay_perm_disabled">Display over other apps: NOT allowed — tap the button to grant it</string>
-    <string name="open_overlay_permission">Allow display over other apps</string>
+    <string name="empty_hint">No messages yet.\nOpen a chat in a watched app and tap Read chat on the floating panel.</string>
+    <string name="message_sender_line">%1$s · %2$s</string>
+    <string name="theme_toast_system">Theme: follow system</string>
+    <string name="theme_toast_light">Theme: light</string>
+    <string name="theme_toast_dark">Theme: dark</string>
 
     <!-- floating overlay -->
     <string name="overlay_bubble_desc">EchoRead playback controls</string>
     <string name="overlay_close">Close overlay</string>
-    <string name="overlay_closed">Overlay closed — turn it back on in Settings → Overlay controls</string>
+    <string name="overlay_closed">Overlay closed. Turn it back on in Settings under Overlay controls.</string>
     <string name="overlay_collapse">Collapse controls</string>
     <string name="overlay_expand">Expand controls</string>
     <string name="overlay_idle">Nothing playing</string>
     <string name="overlay_reading">Reading…</string>
-    <plurals name="overlay_unread">
-        <item quantity="one">%d unread message</item>
-        <item quantity="other">%d unread messages</item>
-    </plurals>
-    <string name="overlay_read_unread">Read unread</string>
-    <string name="overlay_read_unread_with_count">Read unread (%1$d)</string>
+    <string name="overlay_paused">Paused</string>
+    <string name="overlay_read_chat">Read chat</string>
+    <string name="overlay_read_chat_hint">Open a chat in a watched app to read it</string>
+    <string name="overlay_recent">Session history</string>
+    <string name="overlay_no_messages">No messages read yet this session</string>
     <string name="overlay_speed_default">1.0×</string>
-    <string name="overlay_open_app">Open EchoRead</string>
-    <string name="overlay_playback_start_failed">Open EchoRead to start playback</string>
-    <string name="section_sources">Message sources</string>
-    <string name="listener_enabled">Notification access: enabled</string>
-    <string name="listener_disabled">Notification access: NOT enabled — tap the button to grant it</string>
-    <string name="open_notification_access">Open notification access settings</string>
+
+    <!-- settings -->
+    <string name="section_reading">Reading</string>
+    <string name="acc_status_on">Accessibility service: enabled</string>
+    <string name="acc_status_off">Accessibility service: NOT enabled. Tap the button below to open system settings.</string>
+    <string name="acc_desc">The accessibility service lets EchoRead read the chat shown on screen. It only reads apps you watch, and only when you tap Read chat.</string>
+    <string name="open_accessibility">Open accessibility settings</string>
     <string name="section_apps">Watched apps</string>
-    <string name="settings_apps_desc">Tick the apps EchoRead should listen to</string>
+    <string name="settings_apps_desc">Tick the apps EchoRead should read</string>
     <string name="apps_group_recommended">Recommended</string>
     <string name="apps_group_other">Other installed apps</string>
     <string name="app_not_installed_format">%1$s · not installed</string>
+    <string name="section_overlay">Overlay controls</string>
+    <string name="settings_overlay_desc">Floating playback bubble inside other apps</string>
+    <string name="overlay_perm_enabled">Display over other apps: allowed</string>
+    <string name="overlay_perm_disabled">Display over other apps: NOT allowed. Tap the button to grant it.</string>
+    <string name="open_overlay_permission">Allow display over other apps</string>
+    <string name="section_playback">Voice and speed</string>
+    <string name="settings_speed">Reading speed</string>
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="section_data">Data</string>
     <string name="clear_history">Clear message history</string>
+    <string name="clear_history_title">Clear message history?</string>
+    <string name="clear_history_body">EchoRead will delete all stored messages. This cannot be undone.</string>
+    <string name="clear_history_done">History cleared</string>
+
+    <!-- onboarding -->
+    <string name="onboard1_title">Your chats, read aloud</string>
+    <string name="onboard1_desc">EchoRead reads the chat on your screen out loud with an on-device voice. It never sends or changes messages and never reads notifications. Nothing leaves your phone.</string>
+    <string name="onboard2_title">Allow special access</string>
+    <string name="onboard2_desc">EchoRead uses the accessibility service to read the conversation shown in your chat app. It only reads watched apps, and only when you tap Read chat. You can turn it off any time in system settings.</string>
+    <string name="onboard3_title">Floating controls</string>
+    <string name="onboard3_desc">A small bubble sits over your chat apps. Tap it to read the chat, pause, skip, and change speed. You can turn it off any time in Settings.</string>
+    <string name="onboard4_title">Choose your chat apps</string>
+    <string name="onboard4_desc">EchoRead only reads apps you allow. WhatsApp, Telegram, Signal, IMO and other major messengers are on by default. Recommended apps are pinned at the top; everything else is ignored.</string>
+    <string name="onboard5_title">Full playback control</string>
+    <string name="onboard5_desc">Pause, skip a sentence or a whole message, change voice and speed, switch between light and dark themes. Playback keeps running from the notification.</string>
+    <string name="grant_accessibility">Open accessibility settings</string>
+    <string name="onboard_next">Next</string>
+    <string name="onboard_finish">Get started</string>
+    <string name="onboard_skip">Skip</string>
 </resources>

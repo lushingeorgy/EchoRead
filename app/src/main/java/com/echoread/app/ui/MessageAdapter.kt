@@ -1,8 +1,6 @@
 package com.echoread.app.ui
 
-import android.content.res.ColorStateList
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.echoread.app.R
@@ -10,10 +8,15 @@ import com.echoread.app.data.StoredMessage
 import com.echoread.app.databinding.ItemMessageBinding
 import java.text.DateFormat
 import java.util.Date
-import kotlin.math.abs
 
+/**
+ * Read-only message history rows (spec §5.6/§9.1): tapping the row — or its
+ * replay button — replays from that message onward. No read/unread badge:
+ * the spec has no unread concept (§7); read state lives only in local
+ * storage and is not shown (design/main-hub.md).
+ */
 class MessageAdapter(
-    private val onClick: (StoredMessage, View) -> Unit
+    private val onReplay: (StoredMessage) -> Unit
 ) : RecyclerView.Adapter<MessageAdapter.VH>() {
 
     class VH(val binding: ItemMessageBinding) : RecyclerView.ViewHolder(binding.root)
@@ -37,40 +40,15 @@ class MessageAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val m = items[position]
         val b = holder.binding
-        val ctx = b.root.context
 
-        b.tvSender.text = ctx.getString(R.string.message_sender_line, m.sender, m.appName)
-        b.tvText.text = m.text
-        b.tvTime.text = timeFormat.format(Date(m.ts * 1000))
-
-        val letter = m.appName.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-        b.avatar.text = letter
-        b.avatar.backgroundTintList =
-            ColorStateList.valueOf(avatarColor(m.app))
-
-        b.unreadDot.visibility = if (m.read) View.GONE else View.VISIBLE
-        b.root.alpha = if (m.read) 0.62f else 1.0f
-
-        b.root.setOnClickListener { onClick(m, b.root) }
-        b.root.setOnLongClickListener {
-            onClick(m, b.root)
-            true
-        }
-    }
-
-    companion object {
-        // Stable per-package accent colors for the avatar.
-        private val palette = intArrayOf(
-            0xFF0F9D58.toInt(), 0xFFDB4437.toInt(), 0xFFF4B400.toInt(),
-            0xFF4285F4.toInt(), 0xFF26A69A.toInt(), 0xFF7E57C2.toInt(),
-            0xFFEC407A.toInt(), 0xFF8D6E63.toInt(), 0xFF5C6BC0.toInt(),
-            0xFF00ACC1.toInt()
+        b.tvSender.text = b.root.context.getString(
+            R.string.message_sender_line,
+            m.sender.ifEmpty { m.appName },
+            timeFormat.format(Date(m.ts * 1000))
         )
+        b.tvText.text = m.text
 
-        fun avatarColor(pkg: String): Int {
-            var h = 7
-            for (c in pkg) h = 31 * h + c.code
-            return palette[abs(h) % palette.size]
-        }
+        b.root.setOnClickListener { onReplay(m) }
+        b.ibReplay.setOnClickListener { onReplay(m) }
     }
 }
