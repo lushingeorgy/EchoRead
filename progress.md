@@ -295,3 +295,22 @@ session; updated after meaningful progress.** The binding contract is
     accessibility screen reading is best-effort per README "Notes & limits"
     and needs real-device validation — flagged as a manual item, not an
     automated-gate failure).
+
+- Task t7 (version control - agents.md workflow step 5, finalize):
+  - Gate re-run in this worktree (HEAD `5fd65e3`): `run_tests.bat full` -
+    native suite 395/395 PASS (`[NATIVE] PASS`); gradle `:app:lintDebug` +
+    `:app:assembleDebug` BUILD SUCCESSFUL (`[GRADLE] PASS`); runner exit 0,
+    "ALL SELECTED GATES PASSED". Safe to merge.
+  - progress.md reconciliation (step 2): the main tree held an untracked
+    intermediate copy of this file; its 5 differing lines are a superseded
+    snapshot ("items 1-7 done", "RU pending", "awaiting README rewrite") -
+    no unique log content. The committed worktree version is canonical;
+    nothing lost.
+  - Pre-merge verification in the main tree: its 9 modified files are
+    byte-identical to `527c3ce` (the imported pre-workflow state - preserved
+    in branch history) and were discarded; untracked spec.md, agents.md and
+    item_overlay_message.xml verified byte-identical to the branch versions
+    and removed so the merge writes the tracked versions. `.android-user/`
+    and `.avd/` (local emulator state) left untouched.
+  - Next: merge `dsh-17825d2a-0c72` into `main` (--no-ff) and push to
+    origin; results recorded in the follow-up entry below.
