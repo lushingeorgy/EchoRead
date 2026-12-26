@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center"
-        android:text="1.0×"
+        android:text="@string/speed_default_value"
         android:textColor="?attr/colorOnSurface"
         android:textSize="30sp"
         android:textStyle="bold" />
